@@ -1,19 +1,21 @@
 import {statSync,readFileSync} from 'node:fs'
-import {inspect,maxBytes} from './rules.js'
+import {maxBytes} from './rules.js'
+import {openPackage,review} from './bundle.js'
 
 const files=process.argv.slice(2)
 if(!files.length){
-  console.error('Usage: node check.mjs machine.json [another.json ...]')
+  console.error('Usage: node check.mjs machine.zip [machine.json ...]')
   process.exitCode=2
 }
 for(const file of files){
   try{
     const stat=statSync(file)
-    if(!stat.isFile())throw Error('Choose a single portable JSON file.')
+    if(!stat.isFile())throw Error('Choose a ZIP or JSON file.')
     if(stat.size>maxBytes)throw Error('Over 10 MB. The complete file is '+stat.size+' bytes.')
-    const {errors,data}=inspect(new TextDecoder('utf-8',{fatal:true}).decode(readFileSync(file)))
+    const pkg=await openPackage(readFileSync(file),file)
+    const {errors,data,size}=review(pkg.text,pkg)
     if(errors.length)throw Error(errors.join('\n  '))
-    console.log('PASS',file,'·',stat.size,'bytes ·',data.seconds,'s total · centered · automatic · one player marble')
+    console.log('PASS',file,'·',stat.size,'bytes ·',...(pkg.files?[size,'unpacked bytes ·']:[]),data.seconds,'s total · centered · automatic · one player marble')
     console.log('Watch overview and POV for visibility, camera clearance and audio before replying to the announcement tweet.')
   }catch(error){
     process.exitCode=1

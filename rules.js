@@ -21,8 +21,8 @@ export function mediaBytes(uri,type){
   for(let i=0;i<binary.length;i++)data[i]=binary.charCodeAt(i)
   return data
 }
-function modelCheck(uri){
-  const raw=mediaBytes(uri,'model/gltf-binary'),v=new DataView(raw.buffer)
+export function checkGLB(raw){
+  const v=new DataView(raw.buffer,raw.byteOffset,raw.byteLength)
   const word=i=>v.getUint32(i,true)
   if(raw.length<28||word(0)!==0x46546c67||word(4)!==2||word(8)!==raw.length||word(16)!==0x4e4f534a)throw Error('Use a valid GLB 2.0 model.')
   const bin=20+word(12)
@@ -77,7 +77,7 @@ export function issues(data,builtin=false){
     })
     check(weight<=100,'Use up to 100 prop points.')
   }
-  if('model' in data)try{modelCheck(data.model)}catch(e){errors.push('Model — '+e.message)}
+  if('model' in data)try{checkGLB(mediaBytes(data.model,'model/gltf-binary'))}catch(e){errors.push('Model — '+e.message)}
   if('music' in data)try{
     const b=mediaBytes(data.music,'audio/mpeg')
     check(b.length>128&&((b[0]===73&&b[1]===68&&b[2]===51)||(b[0]===255&&(b[1]&224)===224)),'Music must be an MP3.')

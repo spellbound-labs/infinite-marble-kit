@@ -1,7 +1,8 @@
-import {inspect,encode,bytes,maxBytes} from './rules.js'
+import {encode,bytes,maxBytes} from './rules.js'
+import {bindUpload,openPackage,review,savePackage,downloadFile,folder} from './bundle.js'
 const $=id=>document.getElementById(id)
 const load=async path=>(await fetch(path)).text()
-const [prompt,example]=await Promise.all([load('ASTRA.txt'),load('examples/lunar-pier.json')])
+const [prompt,example]=await Promise.all([load('ASTRA.txt?v=zip'),load('examples/lunar-pier.json')])
 const panel=document.querySelector('.panel')
 const reviews=[...document.querySelectorAll('.review')]
 const report=(status,message,result='')=>{
@@ -60,50 +61,78 @@ $('idea').oninput=()=>$('copy').textContent='Copy Astra prompt ↗'
 $('draft').oninput=reset
 for(const key of ['model','music'])$(key).onchange=reset
 $('clear').onclick=()=>{$('model').value=$('music').value='';reset()}
-$('sample').onclick=()=>{$('clear').click();$('draft').value=example;check()}
-$('open').onclick=()=>$('file').click()
-$('file').onchange=async e=>{
-  const file=e.target.files[0]
-  if(!file)return
-  e.target.value='';$('clear').click();$('draft').value=''
-  if(file.size>maxBytes)return report('Over limit','File exceeds 10,000,000 bytes.','fail')
-  $('draft').value=await file.text();check()
+let pkg={}
+function project(next){
+  $('clear').click()
+  pkg=next
+  $('draft').value=pkg.text??''
+  $('tree').hidden=!pkg.files
+  $('list').textContent=''
+  if(pkg.files){
+    $('count').textContent=pkg.files.size+' files in this ZIP · View contents'
+    $('list').textContent=[...pkg.files].map(([name,b])=>name+'   '+b.length.toLocaleString()+' B').join('\n')
+  }
 }
-function attach(file,type){
-  if(file.size>maxBytes)throw Error('One attachment alone exceeds 10 MB.')
-  return new Promise((resolve,reject)=>{
-    const reader=new FileReader()
-    reader.onerror=()=>reject(reader.error)
-    reader.onload=()=>resolve('data:'+type+';base64,'+reader.result.split(',')[1])
-    reader.readAsDataURL(file)
-  })
+$('remove').onclick=()=>project({})
+async function receive(file){
+  reset()
+  const run=version
+  report('Opening','Reading your project…')
+  try{
+    if(file.size>maxBytes)throw Error('Choose a ZIP or JSON up to 10 MB.')
+    const next=await openPackage(new Uint8Array(await file.arrayBuffer()),file.name)
+    if(run!==version)return
+    project(next)
+    await check()
+  }catch(e){if(version===run)report('Needs work',e.message,'fail')}
+}
+bindUpload($('open'),$('file'),receive)
+$('sample').onclick=async()=>{
+  const run=version
+  try{
+    const response=await fetch('examples/lunar-pier.zip')
+    if(!response.ok)throw Error('Could not load the sample ZIP.')
+    const file=await response.blob()
+    if(run===version)await receive(file)
+  }catch(e){if(version===run)report('Example unavailable',e.message,'fail')}
 }
 async function check(){
   reset()
   const run=version
   try{
-    const raw=$('draft').value
+    let raw=$('draft').value
     if(bytes(raw)>maxBytes)throw Error('The JSON alone exceeds 10 MB.')
     if(!raw.trim())throw Error('Paste a machine first, or load the example.')
-    const data=JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''))
-    for(const [key,type] of [['model','model/gltf-binary'],['music','audio/mpeg']]){
-      const file=$(key).files[0]
-      if(file)data[key]=await attach(file,type)
+    if(raw.trimStart().startsWith('```'))raw=raw.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'')
+    let bundle=pkg
+    if($('model').files.length||$('music').files.length){
+      const data=JSON.parse(raw)
+      const files=new Map(pkg.files),manifest=pkg.manifest??'machine.json'
+      for(const key of ['model','music']){
+        const file=$(key).files[0]
+        if(!file)continue
+        if(file.size>maxBytes)throw Error('One attachment alone exceeds 10 MB.')
+        const root=folder(manifest)
+        let path='assets/'+file.name
+        for(let i=2;files.has(root+path);i++)path='assets/'+i+'-'+file.name
+        files.set(root+path,new Uint8Array(await file.arrayBuffer()))
+        data[key]=path
+      }
+      raw=encode(data);bundle={files,manifest}
     }
-    if(version!==run)return
-    const text=encode(data),{size,errors}=inspect(text)
+    const {size,errors,data}=review(raw,bundle)
     if(errors.length)throw Error(errors.join('\n'))
+    const output=await savePackage(data,bundle)
+    if(version!==run)return
     plot(data,size)
-    report('Format passed','Centered endpoints · Within time and file limits · Automatic · One player marble\nWatch both camera views to check visibility and media playback.','pass')
-    download={text,name:data.id+'.json'};$('save').hidden=false
+    const details=bundle.files?output.blob.size.toLocaleString()+' B zipped · '+size.toLocaleString()+' B unpacked\n':''
+    report('Format passed',details+'Centered endpoints · Within time and file limits · Automatic · One player marble\nWatch both camera views to check visibility and media playback.','pass')
+    download=output
+    $('save').textContent=bundle.files?'Download ZIP ↓':'Download JSON ↓'
+    $('save').hidden=false
   }catch(e){if(version===run)report('Needs work',e.message,'fail')}
   if(innerWidth<=820)panel.scrollIntoView({block:'center'})
 }
 $('check').onclick=check
-$('save').onclick=()=>{
-  if(!download)return
-  const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([download.text],{type:'application/json'}))
-  a.download=download.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
-}
+$('save').onclick=()=>{if(download)downloadFile(download)}
 reviews.forEach(input=>input.onchange=()=>$('reply').classList.toggle('done',!!download&&reviews.every(i=>i.checked)))

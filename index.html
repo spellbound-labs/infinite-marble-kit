@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Creator kit · Infinite Marble Machine</title>
-  <link rel="icon" href="sigil.svg"><link rel="stylesheet" href="site.css">
+  <link rel="icon" href="sigil.svg"><link rel="stylesheet" href="site.css?v=zip">
 </head>
 <body>
   <header><a class="brand" href="https://spellbound-labs.github.io/eternalmarchine/"><img src="sigil.svg" alt="">Infinite Marble Machine</a>
@@ -16,20 +16,23 @@
     <div class="columns">
       <section>
         <h2><i>01</i> Describe your world</h2>
-        <p>Include a setting, a chain reaction and your public credit. Copy the prompt into Astra, then bring back the JSON.</p>
+        <p>Include a setting, a chain reaction and your public credit. Copy the prompt into Astra, then bring back your ZIP or JSON.</p>
         <label for="idea">Your concept</label>
         <textarea id="idea" rows="3" placeholder="An underwater clocktower where a falling pearl winds the tide clock. Credit Tidepool."></textarea>
         <button id="copy" class="primary">Copy Astra prompt <b>↗</b></button>
         <a class="link" href="ASTRA.txt" target="_blank">Read the prompt</a>
         <h2><i>02</i> Check your level</h2>
-        <div class="row"><button id="open">Open JSON ↑</button><button id="sample">Load example</button></div>
-        <input hidden type="file" id="file" accept=".json,application/json">
+        <button id="open"><strong>↑ &nbsp; Drop your ZIP here or browse</strong><span>ZIP or JSON · 10 MB max · Checked locally</span></button>
+        <input hidden type="file" id="file" accept=".zip,application/zip,.json,application/json">
+        <div class="row"><button id="sample">Try example ZIP</button><a href="examples/lunar-pier.zip" download>Download example ↓</a></div>
+        <p class="note">Zip the whole folder with <code>machine.json</code> and your assets. Use relative paths for models, textures and music.</p>
+        <details id="tree" hidden><summary id="count"></summary><pre id="list"></pre><button id="remove">Clear project</button></details>
         <label for="draft">Machine JSON</label>
         <textarea id="draft" rows="5" spellcheck="false" placeholder="Paste your machine here…"></textarea>
         <details><summary>Optional scenery and music</summary>
-          <p>Pack a self-contained GLB scene, an MP3 or both. The checker counts everything in the saved file. The attached media replace the corresponding embedded files.</p>
+          <p>Attach a GLB or soundtrack to produce a ZIP. New attachments replace the corresponding references. Existing files in a ZIP stay in the download.</p>
           <label for="model">Scene · GLB</label><input id="model" type="file" accept=".glb">
-          <label for="music">Music · MP3</label><input id="music" type="file" accept=".mp3,audio/mpeg">
+          <label for="music">Music · MP3, WAV or Ogg</label><input id="music" type="file" accept=".mp3,.wav,.ogg">
           <button id="clear">Clear attachments</button>
         </details>
         <button id="check" class="primary">Check machine <b>→</b></button>
@@ -53,11 +56,11 @@
           <button id="save" hidden>Download machine ↓</button>
         </div>
         <h2><i>03</i> Playtest and share</h2>
-        <p>Download your machine and open it in the <a target="_blank" rel="noopener" href="https://spellbound-labs.github.io/eternalmarchine/?edition=kit#build">player workshop ↗</a>. Run both previews from start to finish.</p>
+        <p>Download your machine and open it in the <a target="_blank" rel="noopener" href="https://spellbound-labs.github.io/eternalmarchine/?edition=zip#build">player workshop ↗</a>. Run both previews from start to finish.</p>
         <label class="tick"><input type="checkbox" class="review"> Overview shows a centered drop and exit.</label>
         <label class="tick"><input type="checkbox" class="review"> POV stays clear and the same marble is visible.</label>
         <label class="tick"><input type="checkbox" class="review"> Both rides finish hands-free within 20 seconds.</label>
-        <p id="reply">Reply to the announcement tweet with a download link to your machine. Spellbound adds machines manually.</p>
+        <p id="reply">Reply to the announcement tweet with a public download link to your ZIP or JSON. Spellbound adds machines manually.</p>
       </aside>
     </div>
     <section id="rules">
@@ -66,7 +69,7 @@
       <ol>
         <li>Enter at the top center. Leave through the bottom center before the scene ends.</li>
         <li>Keep the full ride within 20 seconds, including the entry and exit tunnel.</li>
-        <li>Keep the complete file within 10 MB (10,000,000 bytes), including any custom assets.</li>
+        <li>Keep both the ZIP and its unpacked contents within 10 MB (10,000,000 bytes). This includes all assets and extras.</li>
         <li>Use the player’s marble in both overview and POV.</li>
         <li>Run automatically. No steering, decisions or interaction.</li>
         <li>Choose any concept, design, visuals, art direction and music.</li>
@@ -74,5 +77,5 @@
       </ol>
     </section>
   </main>
-  <script type="module" src="site.js"></script>
+  <script type="module" src="site.js?v=zip"></script>
 </body></html>
