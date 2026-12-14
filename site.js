@@ -1,8 +1,9 @@
-import {encode,bytes,maxBytes} from './rules.js'
-import {bindUpload,openPackage,review,savePackage,downloadFile,folder} from './bundle.js'
+import {encode,bytes,maxBytes,dropTime,overhead} from './rules.js?v=free'
+import {motionAt,freeRide} from './motion.js'
+import {bindUpload,openPackage,review,savePackage,downloadFile,folder} from './bundle.js?v=free'
 const $=id=>document.getElementById(id)
 const load=async path=>(await fetch(path)).text()
-const [prompt,example]=await Promise.all([load('ASTRA.txt?v=zip'),load('examples/lunar-pier.json')])
+const [prompt,example]=await Promise.all([load('ASTRA.txt?v=free'),load('examples/aftertouch.json')])
 const panel=document.querySelector('.panel')
 const reviews=[...document.querySelectorAll('.review')]
 const report=(status,message,result='')=>{
@@ -15,19 +16,39 @@ function reset(){
   reviews.forEach(input=>input.checked=false)
   $('reply').classList.remove('done')
   report('Draft','Check the current file before downloading.')
-  $('map').hidden=true
+  $('guide').hidden=$('map').hidden=true
+  $('ball').replaceChildren()
   for(const id of ['time','size','name'])$(id).textContent=''
 }
 function plot(data,length){
-  $('map').hidden=false
+  $('guide').hidden=!data.guide
+  $('map').hidden=!!data.guide
+  $('plotLabel').textContent=data.guide?'Movement · 3D model':data.motion?'Timed motion · front view':'Curve · front view'
   $('time').textContent=data.seconds+' s'
   $('size').textContent=length.toLocaleString()+' B'
   $('name').textContent=data.title
   // Project the same centripetal Catmull-Rom points used by the player.
-  const pts=data.path
+  if(data.guide){
+    $('guideName').textContent=data.guide
+    $('examplePlay').hidden=!showingDemo
+    return
+  }
+  const timed=data.motion!=null
+  const times=Array.from({length:301},(_,i)=>i/300)
+  const pts=timed?times.map(t=>{
+    const {x,y,z}=motionAt(data.motion,t)
+    return [x,y,z]
+  }):data.path
+  let cx=0,cy=5,scale=1
+  if(freeRide(data)){
+    const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1])
+    cx=(Math.min(...xs)+Math.max(...xs))/2
+    cy=(Math.min(...ys)+Math.max(...ys))/2
+    scale=Math.min(12/Math.max(.01,Math.max(...xs)-Math.min(...xs)),9/Math.max(.01,Math.max(...ys)-Math.min(...ys)))
+  }
   const gap=(a,b)=>Math.sqrt(Math.hypot(...a.map((v,k)=>v-b[k])))
   const reflect=(a,b)=>a.map((v,k)=>2*v-b[k])
-  const xy=p=>p[0]+' '+(10-p[1])
+  const xy=p=>((p[0]-cx)*scale)+' '+(5-(p[1]-cy)*scale)
   function handle(a,b,c,dist){
     const l=gap(a,b),r=gap(b,c)
     return b.map((v,k)=>v+dist*((v-a[k])/l-(c[k]-a[k])/(l+r)+(c[k]-v)/r)/3)
@@ -35,6 +56,10 @@ function plot(data,length){
   let path='M0 -1 L'+xy(pts[0])
   for(let i=1;i<pts.length;i++){
     const b=pts[i-1],c=pts[i],d=gap(b,c)
+    if(timed||!d||!gap(pts[i-2]??c,b)||!gap(c,pts[i+1]??b)){
+      path+=' L'+xy(c)
+      continue
+    }
     const start=handle(pts[i-2]??reflect(b,c),b,c,d)
     const end=handle(b,c,pts[i+1]??reflect(c,b),-d)
     path+=' C'+xy(start)+' '+xy(end)+' '+xy(c)
@@ -42,15 +67,21 @@ function plot(data,length){
   path+=' L0 11'
   for(const key of ['rail','glow'])$(key).setAttribute('d',path)
   const ball=$('ball')
-  ball.replaceChildren()
+  ball.replaceChildren();ball.removeAttribute('cy')
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){
     ball.setAttribute('cy','8.58');return
   }
   const motion=document.createElementNS('http://www.w3.org/2000/svg','animateMotion')
-  motion.setAttribute('path',path);motion.setAttribute('dur',data.seconds+'s')
+  if(timed){
+    motion.setAttribute('values',['0 -1',...pts.map(xy),'0 11'].join(';'))
+    motion.setAttribute('calcMode','linear')
+    motion.setAttribute('keyTimes',[0,...times.map(t=>(dropTime+t*(data.seconds-overhead))/data.seconds),1].join(';'))
+  }else motion.setAttribute('path',path)
+  motion.setAttribute('dur',data.seconds+'s')
   motion.setAttribute('repeatCount','indefinite')
   ball.append(motion);motion.beginElement()
 }
+let showingDemo=false
 plot(JSON.parse(example),bytes(example))
 $('copy').onclick=async()=>{
   const text=prompt.replace('{{idea}}',()=>$('idea').value.trim()||'Surprise me.')
@@ -58,7 +89,7 @@ $('copy').onclick=async()=>{
   catch{const box=document.createElement('textarea');box.value=text;$('copy').after(box);box.select()}
 }
 $('idea').oninput=()=>$('copy').textContent='Copy Astra prompt ↗'
-$('draft').oninput=reset
+$('draft').oninput=()=>{showingDemo=false;reset()}
 for(const key of ['model','music'])$(key).onchange=reset
 $('clear').onclick=()=>{$('model').value=$('music').value='';reset()}
 let pkg={}
@@ -74,7 +105,7 @@ function project(next){
   }
 }
 $('remove').onclick=()=>project({})
-async function receive(file){
+async function receive(file,demo=false){
   reset()
   const run=version
   report('Opening','Reading your project…')
@@ -82,18 +113,23 @@ async function receive(file){
     if(file.size>maxBytes)throw Error('Choose a ZIP or JSON up to 10 MB.')
     const next=await openPackage(new Uint8Array(await file.arrayBuffer()),file.name)
     if(run!==version)return
+    showingDemo=demo
     project(next)
     await check()
   }catch(e){if(version===run)report('Needs work',e.message,'fail')}
 }
 bindUpload($('open'),$('file'),receive)
-$('sample').onclick=async()=>{
+$('beats').onclick=()=>{showingDemo=false;project({text:example});check()}
+$('sample').onclick=()=>exampleZip('moonseed')
+$('classic').onclick=()=>exampleZip('lunar-pier')
+async function exampleZip(id){
+  reset()
   const run=version
   try{
-    const response=await fetch('examples/lunar-pier.zip')
+    const response=await fetch('examples/'+id+'.zip')
     if(!response.ok)throw Error('Could not load the sample ZIP.')
     const file=await response.blob()
-    if(run===version)await receive(file)
+    if(run===version)await receive(file,id==='moonseed')
   }catch(e){if(version===run)report('Example unavailable',e.message,'fail')}
 }
 async function check(){
@@ -120,8 +156,10 @@ async function check(){
       }
       raw=encode(data);bundle={files,manifest}
     }
+    if(version!==run)return
     const {size,errors,data}=review(raw,bundle)
     if(errors.length)throw Error(errors.join('\n'))
+    report('Packing','Preparing your download…')
     const output=await savePackage(data,bundle)
     if(version!==run)return
     plot(data,size)

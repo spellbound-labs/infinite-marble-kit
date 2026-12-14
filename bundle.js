@@ -1,4 +1,4 @@
-import {inspect,issues,checkGLB,maxBytes,bytes,encode} from './rules.js'
+import {inspect,checkGLB,maxBytes,encode,isMP3} from './rules.js?v=free'
 import {unzip,zipFiles} from './zip.js'
 
 const decoder=new TextDecoder('utf-8',{fatal:true}),encoder=new TextEncoder()
@@ -32,7 +32,7 @@ function model(files,base,uri,seen){
   const {name,raw}=resource(files,base,uri)
   if(seen.has(name))throw Error('List each scene file once.')
   seen.add(name)
-  if(/\.glb$/i.test(name)){checkGLB(raw);return {raw}}
+  if(/\.glb$/i.test(name))return {raw,json:checkGLB(raw)}
   if(!/\.gltf$/i.test(name))throw Error('Use GLB or glTF 2.0 models.')
   const json=JSON.parse(decoder.decode(raw))
   if(json?.asset?.version!=='2.0'||!json.scenes?.length||!json.meshes?.length)throw Error('Include a glTF 2.0 scene with a mesh.')
@@ -61,7 +61,7 @@ function audio(files,base,uri){
   const {name,raw:b}=resource(files,base,uri)
   const tag=new TextDecoder().decode(b.subarray(0,12))
   if(b.length>128&&(
-    (/\.mp3$/i.test(name)&&(tag.startsWith('ID3')||(b[0]===255&&(b[1]&224)===224)))||
+    (/\.mp3$/i.test(name)&&isMP3(b))||
     (/\.wav$/i.test(name)&&tag.startsWith('RIFF')&&tag.endsWith('WAVE'))||
     (/\.ogg$/i.test(name)&&tag.startsWith('OggS'))
   ))return b
@@ -72,28 +72,19 @@ function audio(files,base,uri){
 export function review(text,pkg={}){
   if(!pkg.files)return inspect(text)
   const {files,manifest}=pkg
-  const sidecars=[...files].reduce((n,[k,v])=>n+(k===manifest?0:v.length),0)
-  const size=sidecars+bytes(text)
-  if(size>maxBytes)return {errors:['Unpacked contents exceed 10 MB.']}
-  try{
-    const data=JSON.parse(text)
-    if(!data||typeof data!=='object'||Array.isArray(data))return {errors:['Supply one machine object.']}
-    if(sidecars+bytes(encode(data))>maxBytes)throw Error('Exported contents exceed 10 MB.')
-    const fields={...data}
-    let models,music
-    if('model' in data&&!String(data.model).startsWith('data:')){
+  const extraBytes=[...files].reduce((n,[k,v])=>n+(k===manifest?0:v.length),0)
+  const embedded=uri=>typeof uri==='string'&&uri.startsWith('data:')
+  return inspect(text,{extraBytes,resolve(data){
+    const assets={}
+    if(data?.model!=null&&!embedded(data.model)){
       const list=Array.isArray(data.model)?data.model:[data.model]
       if(!list.length)throw Error('Include at least one scene file or remove model.')
       const seen=new Set()
-      models=list.map(uri=>model(files,manifest,uri,seen))
-      delete fields.model
+      assets.models=list.map(uri=>model(files,manifest,uri,seen))
     }
-    if('music' in data&&!String(data.music).startsWith('data:')){
-      music=audio(files,manifest,data.music)
-      delete fields.music
-    }
-    return {data,size,models,music,errors:issues(fields)}
-  }catch(e){return {errors:[e.message]}}
+    if(data?.music!=null&&!embedded(data.music))assets.music=audio(files,manifest,data.music)
+    return assets
+  }})
 }
 export async function savePackage(data,pkg={}){
   const text=encode(data)

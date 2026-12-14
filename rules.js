@@ -1,15 +1,18 @@
+import {freeRide,motionError,checkGuide} from './motion.js'
+
 // The same module runs in the player, creator page and Node checker.
 // Only the host controls the incoming marble, cameras and handoff clock.
 export const maxBytes=10_000_000, maxSeconds=20
 export const dropTime=1.06,shaftTime=1.35,fallTime=.397
 export const overhead=dropTime+shaftTime+fallTime
 export const builtins=['death-machine','midnight-midway','hyperspace']
-const keys=['id','title','author','sky','mist','rail','light','seconds','marbles','path','props','model','music']
+const keys=['id','title','author','sky','mist','rail','light','seconds','marbles','path','props','model','music','motion','guide','rails']
 const types=['Wheel','Roundabout','Bouquet','Kiosk','Tent','Engine','Bell','Cog','Bear','Backdrop','Box','Sphere','Ring','Cone','Cylinder']
 const motions=['still','turn','sway','bob','ride','strike']
 const bounded=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b
 const color=h=>typeof h==='string'&&/^#[a-fA-F0-9]{6}$/.test(h)
-export const bytes=text=>new TextEncoder().encode(text).length
+const encoder=new TextEncoder()
+export const bytes=text=>encoder.encode(text).length
 export const encode=data=>JSON.stringify(data)+'\n'
 
 export function mediaBytes(uri,type){
@@ -35,12 +38,18 @@ export function checkGLB(raw){
     if(k==='uri'||k==='url')throw Error('Remove external references from the GLB.')
     return value
   })
+  return header
 }
-export function issues(data,builtin=false){
+export function normalize(data){
+  if(!data||typeof data!=='object'||Array.isArray(data)||!freeRide(data))return data
+  return {sky:'#0b1021',mist:'#564471',light:'#ffce92',rail:'#23838c',marbles:1,props:[],...data}
+}
+export function issues(data,builtin=false,assets={}){
   const errors=[]
   const check=(ok,message)=>{if(!ok)errors.push(message)}
   if(!data||typeof data!=='object'||Array.isArray(data))return ['Supply one machine object.']
   const native=builtin&&['midnight-midway','hyperspace'].includes(data.id)
+  if(native&&freeRide(data))return ['Built-in rides need their authored track.']
   const allowed=native?[...keys,'speed']:keys
   for(const key of Object.keys(data))check(allowed.includes(key),'Remove unsupported field “'+key.slice(0,40)+'”. The ride is automatic and the host supplies both views.')
   check(typeof data.id==='string'&&/^[a-z][a-z0-9-]{1,39}$/.test(data.id)&&(native||!builtins.includes(data.id)),'Use a unique lowercase id, 2–40 characters, starting with a letter. Built-in ids are reserved.')
@@ -48,13 +57,24 @@ export function issues(data,builtin=false){
   for(const key of ['sky','mist','rail','light'])check(color(data[key]),key+' needs a six-digit hex color.')
   check(data.marbles===1,'Set marbles to 1. The host supplies the player’s marble.')
   if(!native)check(bounded(data.seconds,overhead,maxSeconds)&&data.seconds>overhead,'Total seconds must exceed the '+overhead.toFixed(3)+' s handoff time and be at most 20 s.')
-  const {path,props}=data
-  if(!Array.isArray(path)||!bounded(path.length,2,128))errors.push('Give the track 2–128 points.')
+  const {path,props}=data,free=freeRide(data)
+  const modes=['guide','motion','path'].filter(key=>key in data)
+  check(modes.length===1,'Choose exactly one way to carry the marble — guide, motion or path.')
+  if('rails' in data)check(typeof data.rails==='boolean'&&(!data.rails||'path' in data),'Only path supports generated rails.')
+  if('motion' in data){
+    const error=motionError(data.motion)
+    if(error)errors.push(error)
+  }else if('guide' in data){
+    check(!!data.model,'Include a model containing your animated guide.')
+  }else if(free){
+    check(Array.isArray(path)&&path.length>=2&&path.length<=4096&&path.every(p=>Array.isArray(p)&&p.length===3&&p.every(n=>bounded(n,-10000,10000))),
+      'For a rail-free path use 2–4,096 finite [x,y,z] points.')
+  }else if(!Array.isArray(path)||!bounded(path.length,2,128))errors.push('Give the track 2–128 points.')
   else{
     check(native||path[0]?.[0]===0,'Center the first point at X = 0.')
     check(path[0]?.[1]>=6,'Start at height 6 or higher.')
     const end=native?[.42,1.42,2.46]:[0,1.42,2.46]
-    check(JSON.stringify(path.at(-1))===JSON.stringify(end),'End at '+JSON.stringify(end)+' over the exit.')
+    check(end.every((v,i)=>path.at(-1)?.[i]===v),'End at '+JSON.stringify(end)+' over the exit.')
     for(let i=0;i<path.length;i++){
       const p=path[i]
       if(!Array.isArray(p)||p.length!==3||!bounded(p[0],-6,6)||!bounded(p[1],.75,9.5)||!bounded(p[2],-2,3)){
@@ -71,26 +91,40 @@ export function issues(data,builtin=false){
       const error='Check prop '+(i+1)+' against the format.'
       if(!Array.isArray(row)){errors.push(error);return}
       const [type,x,y,z,size,motion,tint,sx,sy,sz]=row
-      if(!types.includes(type)||!motions.includes(motion)||!bounded(x,-6,6)||!bounded(y,0,10)||!bounded(z,-3,3)||!bounded(size,.05,2)||
+      const placed=free?[x,y,z].every(n=>bounded(n,-10000,10000))&&bounded(size,.001,10000)
+        :bounded(x,-6,6)&&bounded(y,0,10)&&bounded(z,-3,3)&&bounded(size,.05,2)
+      if(!types.includes(type)||!motions.includes(motion)||!placed||
          !(row.length===6||(row.length===10&&color(tint)&&[sx,sy,sz].every(s=>bounded(s,.05,6))))){errors.push(error);return}
       weight+=({Backdrop:12,Roundabout:10,Wheel:8,Bouquet:6,Kiosk:3,Engine:3,Tent:2}[type]??1)
     })
     check(weight<=100,'Use up to 100 prop points.')
   }
-  if('model' in data)try{checkGLB(mediaBytes(data.model,'model/gltf-binary'))}catch(e){errors.push('Model — '+e.message)}
-  if('music' in data)try{
+  if('model' in data)try{
+    if(!assets.models){
+      const raw=mediaBytes(data.model,'model/gltf-binary')
+      assets.models=[{raw,json:checkGLB(raw)}]
+    }
+    if('guide' in data)checkGuide(data.guide,assets.models)
+  }catch(e){errors.push('Model — '+e.message)}
+  if('music' in data&&!assets.music)try{
     const b=mediaBytes(data.music,'audio/mpeg')
-    check(b.length>128&&((b[0]===73&&b[1]===68&&b[2]===51)||(b[0]===255&&(b[1]&224)===224)),'Music must be an MP3.')
+    check(isMP3(b),'Music must be an MP3.')
+    assets.music=b
   }catch(e){errors.push('Music — '+e.message)}
   return errors
 }
 
-export function inspect(text){
-  const size=bytes(text)
+export const isMP3=b=>b.length>128&&((b[0]===73&&b[1]===68&&b[2]===51)||(b[0]===255&&(b[1]&224)===224))
+
+export function inspect(text,{extraBytes=0,resolve}={}){
+  const size=extraBytes+bytes(text)
   if(size>maxBytes)return {size,errors:['The complete file is over 10 MB (10,000,000 bytes).']}
   let data
-  try{data=JSON.parse(text)}catch(e){return {size,errors:['Invalid JSON — '+e.message]}}
-  const errors=issues(data)
-  if(!errors.length&&bytes(encode(data))>maxBytes)errors.push('The exported file would exceed 10 MB.')
-  return {data,size,errors}
+  try{data=normalize(JSON.parse(text))}catch(e){return {size,errors:['Invalid JSON — '+e.message]}}
+  try{
+    const assets=resolve?.(data)??{}
+    const errors=issues(data,false,assets)
+    if(!errors.length&&extraBytes+bytes(encode(data))>maxBytes)errors.push('The exported file would exceed 10 MB.')
+    return {data,size,errors,...assets}
+  }catch(e){return {size,errors:[e.message]}}
 }

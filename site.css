@@ -58,3 +58,14 @@ li{margin:7px 0}
 .row{flex-wrap:wrap;margin-top:12px}
 #tree{padding:10px 14px;background:#ffffff06;border-radius:10px;color:var(--gold)}
 #list{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;color:var(--muted);font:12px/1.75 monospace}
+.examples{margin-top:24px;padding:18px 20px 8px;border:1px solid var(--line);border-radius:16px;background:#0e101e66}
+.examples small{display:block;margin-bottom:8px}
+.examples div{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line)}
+.examples button{flex:1;background:none;border:0;text-align:left;border-radius:4px;padding:11px 0;font:21px Georgia,serif}
+.examples button:hover,.examples a:hover{color:var(--gold)}
+.examples span{display:inline-block;margin-left:12px;font:13px Arial,sans-serif;color:var(--muted)}
+.examples a{font:12px monospace;white-space:nowrap;color:var(--gold);text-decoration:none;padding:10px 0}
+#guide{margin:18px 0 24px;padding:35px 20px;text-align:center;border-radius:14px;background:radial-gradient(ellipse at 50% 32%,#54386388,transparent 71%),#090e1f}
+#guide strong{display:block;font:44px Georgia,serif;overflow-wrap:anywhere;margin:12px 0}
+#guide p{font-size:15px}
+@media(max-width:500px){.examples span{display:block;margin:4px 0 0}}

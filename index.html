@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Creator kit · Infinite Marble Machine</title>
-  <link rel="icon" href="sigil.svg"><link rel="stylesheet" href="site.css?v=zip">
+  <link rel="icon" href="sigil.svg"><link rel="stylesheet" href="site.css?v=free">
 </head>
 <body>
   <header><a class="brand" href="https://spellbound-labs.github.io/eternalmarchine/"><img src="sigil.svg" alt="">Infinite Marble Machine</a>
@@ -16,15 +16,20 @@
     <div class="columns">
       <section>
         <h2><i>01</i> Describe your world</h2>
-        <p>Include a setting, a chain reaction and your public credit. Copy the prompt into Astra, then bring back your ZIP or JSON.</p>
+        <p>Give Astra a world, a feeling and your public credit. A wave could carry the marble or a sleeping city could wake beneath it. Rails are optional.</p>
         <label for="idea">Your concept</label>
-        <textarea id="idea" rows="3" placeholder="An underwater clocktower where a falling pearl winds the tide clock. Credit Tidepool."></textarea>
+        <textarea id="idea" rows="3" placeholder="An origami sea that folds itself into a storm as the marble lands. Credit Tidepool."></textarea>
         <button id="copy" class="primary">Copy Astra prompt <b>↗</b></button>
-        <a class="link" href="ASTRA.txt" target="_blank">Read the prompt</a>
+        <a class="link" href="ASTRA.txt?v=free" target="_blank">Read the prompt</a>
+        <div class="examples">
+          <small>Three ways to move</small>
+          <div><button id="sample">Moonseed <span>Animated 3D guide</span></button><a href="examples/moonseed.zip" download>ZIP ↓</a></div>
+          <div><button id="beats">Aftertouch <span>Timed jumps &amp; pauses</span></button><a href="examples/aftertouch.json" download>JSON ↓</a></div>
+          <div><button id="classic">Lunar Pier <span>Classic rails</span></button><a href="examples/lunar-pier.zip" download>ZIP ↓</a></div>
+        </div>
         <h2><i>02</i> Check your level</h2>
         <button id="open"><strong>↑ &nbsp; Drop your ZIP here or browse</strong><span>ZIP or JSON · 10 MB max · Checked locally</span></button>
         <input hidden type="file" id="file" accept=".zip,application/zip,.json,application/json">
-        <div class="row"><button id="sample">Try example ZIP</button><a href="examples/lunar-pier.zip" download>Download example ↓</a></div>
         <p class="note">Zip the whole folder with <code>machine.json</code> and your assets. Use relative paths for models, textures and music.</p>
         <details id="tree" hidden><summary id="count"></summary><pre id="list"></pre><button id="remove">Clear project</button></details>
         <label for="draft">Machine JSON</label>
@@ -39,7 +44,7 @@
       </section>
       <aside>
         <div class="panel">
-          <div class="bar"><small>Route · front view</small><span id="status">Example</span></div>
+          <div class="bar"><small id="plotLabel">Movement · front view</small><span id="status">Example</span></div>
           <svg id="map" viewBox="-7 -1 14 12" aria-label="Front projection of the marble path">
             <defs>
               <pattern id="grid" width="1" height="1" patternUnits="userSpaceOnUse"><circle cx=".5" cy=".5" r=".022" fill="#ffffff49"/></pattern>
@@ -51,12 +56,13 @@
             <g fill="none" stroke="#ecc68b" stroke-width=".045"><path id="glow" filter="url(#light)" stroke-width=".15"/><path id="rail"/></g>
             <circle id="ball" r=".24" fill="url(#glass)" stroke="#fff3cd" stroke-width=".022"/>
           </svg>
+          <div id="guide" hidden><small>Animated guide</small><strong id="guideName"></strong><p>The model carries your marble. See the full animation in the workshop.</p><a id="examplePlay" href="https://spellbound-labs.github.io/eternalmarchine/?demo=moonseed#build" target="_blank" rel="noopener">Open Moonseed in 3D ↗</a></div>
           <div class="bar metrics"><strong id="name">Lunar Pier</strong><span id="time">16 s</span><span id="size">486 B</span></div>
-          <div id="report" role="status">Load the example to try the checker. Your files stay in this browser.</div>
+          <div id="report" role="status">Select an example or drop your own file to check it. Your files stay in this browser.</div>
           <button id="save" hidden>Download machine ↓</button>
         </div>
         <h2><i>03</i> Playtest and share</h2>
-        <p>Download your machine and open it in the <a target="_blank" rel="noopener" href="https://spellbound-labs.github.io/eternalmarchine/?edition=zip#build">player workshop ↗</a>. Run both previews from start to finish.</p>
+        <p>Download your machine and open it in the <a target="_blank" rel="noopener" href="https://spellbound-labs.github.io/eternalmarchine/?edition=free#build">player workshop ↗</a>. Run both previews from start to finish.</p>
         <label class="tick"><input type="checkbox" class="review"> Overview shows a centered drop and exit.</label>
         <label class="tick"><input type="checkbox" class="review"> POV stays clear and the same marble is visible.</label>
         <label class="tick"><input type="checkbox" class="review"> Both rides finish hands-free within 20 seconds.</label>
@@ -72,10 +78,10 @@
         <li>Keep both the ZIP and its unpacked contents within 10 MB (10,000,000 bytes). This includes all assets and extras.</li>
         <li>Use the player’s marble in both overview and POV.</li>
         <li>Run automatically. No steering, decisions or interaction.</li>
-        <li>Choose any concept, design, visuals, art direction and music.</li>
+        <li>Invent any way of getting from A to B. The design, physics, visuals, music and movement are yours.</li>
         <li>Share your work in a reply to the announcement tweet for manual review.</li>
       </ol>
     </section>
   </main>
-  <script type="module" src="site.js?v=zip"></script>
+  <script type="module" src="site.js?v=free"></script>
 </body></html>

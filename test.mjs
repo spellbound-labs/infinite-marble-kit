@@ -18,7 +18,7 @@ for(const patch of [
   {props:[['Bell',0,1,0,1,'waitForClick']]}
 ])assert(test(patch).length,JSON.stringify(patch))
 assert(inspect('{').errors.length)
-assert.deepEqual(JSON.parse(readFileSync('ASTRA.txt','utf8').split('\n').find(line=>line.startsWith('{'))),example)
+assert.deepEqual(JSON.parse(readFileSync('ASTRA.txt','utf8').split('\n').find(line=>line.startsWith('{"id"'))),JSON.parse(readFileSync('examples/aftertouch.json')))
 console.log('Timing, entry, exit, size, assets, views, input, identity and prompt checks passed.')
 
 import {openPackage,review,savePackage} from './bundle.js'
@@ -56,3 +56,23 @@ await assert.rejects(unzip(raw),/10 MB/)
 await assert.rejects(unzip(raw.slice(0,-1)),/Damaged/)
 assert.deepEqual(review((await openPackage(Buffer.from(text),'old.json')).text).errors,[])
 console.log('ZIP round trip, nested assets, missing files, bad paths, corruption and size checks passed.')
+
+import {motionAt} from './motion.js'
+const minimal={id:'a-b',title:'Cloud',author:'Maker',seconds:20}
+const motion=[[0,2,4,0],[.5,2,4,0],[1,-3,2,-1,3]]
+const plain=d=>inspect(JSON.stringify({...minimal,...d}))
+assert.deepEqual(plain({motion}).errors,[])
+assert.deepEqual(motionAt(motion,.4),{x:2,y:4,z:0})
+assert.deepEqual(motionAt(motion,.75),{x:-.5,y:6,z:-.5})
+assert.deepEqual(plain({rails:false,path:[[2,1,-7],[-2,5,-2]]}).errors,[])
+for(const patch of [{},{motion,marbles:2},{motion,seconds:20.01},{motion,controls:'steer'},
+  {motion,rails:true},{motion,guide:'Seed'},{motion,path:[[0,1,1],[0,2,2]]},
+  {motion:[[0,0,2,0],[0,0,1,0]]},{motion:[[0,0,1,0],[1,0,0,0,'bad']]},
+  {guide:'Seed'},{motion:[[0,0,1,0],[.7,0,2,1]]},{motion:[null,null]}])
+  assert(plain(patch).errors.length,JSON.stringify(patch))
+const bloom=await openPackage(readFileSync('examples/moonseed.zip'),'moonseed.zip')
+const guide=review(bloom.text,bloom)
+assert.deepEqual(guide.errors,[])
+assert(!guide.data.path)
+assert(review(encode({...guide.data,guide:'Missing'}),bloom).errors.length)
+console.log('Free motion, timing, rail-free curves and animated guide checks passed.')

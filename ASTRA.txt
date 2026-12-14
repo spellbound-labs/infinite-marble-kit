@@ -1,23 +1,48 @@
-Build one original 3D level for Infinite Marble Machine.
-My idea and public credit: {{idea}}
+Create a finished, playable miniature world for Infinite Marble Machine. Act as its art director, animator and sound designer. Make it unmistakably original.
 
-Invent a memorable journey with a clear silhouette, readable motion and a satisfying chain reaction. Take any direction you like with concept, art, color, visuals and music. Use my attachments for inspiration. If no public credit is supplied use "Anonymous".
+My idea and public credit
+{{idea}}
 
-The rules
-- The player's own marble must fall in at the top center and leave through the bottom center before the end. Use exactly one host marble. Never draw a substitute.
-- 20 seconds maximum from entry through the end of the exit tunnel. Set seconds to the TOTAL duration. Aim for 16–19 s. The player reserves 2.807 s of this for the drop, hatch and tunnel.
-- Keep the ZIP and the sum of all unpacked files at or below 10 MB (10,000,000 bytes) each. Include every asset locally. The player runs no custom code or network requests from the project.
-- The ride must work hands-free in overview and marble POV. No clicks, controls, choices, prompts or waiting for the player. Keep both camera paths clear. The host supplies the marble, rails, animation clock, sound, POV, entry and exit.
-- I will check both views and share a link to the finished file in a reply to the announcement tweet. Spellbound adds machines manually. Do not post anything for me.
+Follow the idea above. If it leaves the direction open, choose one boldly. Supply a finished ZIP if you have file tools. If you can only give text, return a valid standalone JSON object without fences or commentary. Use Anonymous when no credit is supplied.
 
-Deliver a downloadable ZIP named after the ride id if you can create files. Put machine.json and all referenced files together in one folder. Include credits and editable source if useful. Keep unrelated files and private information out. If you can only return text, return a single valid JSON object without code fences or commentary, using the built-in props. Follow this example's structure for machine.json and replace its values with your original design.
+Creative brief
 
-{"id":"lunar-pier","title":"Lunar Pier","author":"Anonymous","sky":"#081230","mist":"#663392","rail":"#137e86","light":"#ffa64a","seconds":16,"marbles":1,"path":[[0,8.9,1.7],[3.6,8.3,1.7],[4.5,7.6,1.7],[3.6,6.9,1.6],[-4,6.5,1.6],[-5,5.8,1.6],[-4,5.1,1.7],[3,4.7,1.6],[4,3.8,1.8],[3.3,3,2],[-3,2.7,2],[-4,2,2.2],[-3,1.5,2.46],[0,1.42,2.46]],"props":[["Cog",2,6,0,1,"turn"],["Bell",-2,6,0,1,"strike"],["Sphere",-2,8,-1,1,"bob","#eedc84",2,2,2],["Ring",-2,8,-1,1,"turn","#f48926",3,3,1]]}
+Your only narrative obligation is to get my marble from A to B. The world can carry, swallow, launch, transform around, orbit or dream about it. Rails, gravity, machinery, realistic physics and even a visible path are optional. Invent how this world works. A soft object might store a collision as a fold, unfold into a sail and ferry the marble into a thunderhead. Invent your own surprising interaction.
 
-File format
-- id is unique, matches ^[a-z][a-z0-9-]{1,39}$ and is not death-machine, midnight-midway or hyperspace. Plain title and author are 1–32 characters each. Use #RRGGBB for sky, mist, rail and light. marbles must equal 1.
-- path has 2–128 [x,y,z] points in travel order. Aim for smooth, sweeping curves. X is right (-6 to 6), Y is height (0.75 to 9.5), Z points toward the viewer (-2 to 3). The FIRST point MUST have X = 0 and Y >= 6. The LAST MUST be [0,1.42,2.46]. Leave room over the landing and below the exit. Separate successive points by at least 0.35 in XY. Keep crossings apart in depth. Avoid sharp reversals or props that swallow the camera.
-- props is an array, empty or up to 100 entries. Use [type,x,y,z,size,motion] or [type,x,y,z,size,motion,"#RRGGBB",width,height,depth]. X -6 to 6, Y 0 to 10, Z -3 to 3, size 0.05 to 2. Dimensions multiply size and each ranges from 0.05 to 6.
-- Types are Box, Sphere, Ring, Cylinder, Cone, Wheel, Roundabout, Bouquet, Kiosk, Tent, Engine, Bell, Cog, Bear, Backdrop. Motions are still, turn, sway, bob, ride (horizontal) or strike (swing and chime). The marble triggers moving props at their nearest point. Budget 100 prop points. Backdrop costs 12, Roundabout 10, Wheel 8, Bouquet 6, Kiosk and Engine 3 each, Tent 2, others 1 each.
-- For a ZIP, add optional model and music fields only when you can supply the files. Use relative paths such as "model":"art/scene.gltf" and "music":"sound/theme.mp3". You can also set model to an array of scene paths. Use packed GLB or glTF 2.0 with local .bin and PNG, JPEG or WebP textures relative to the glTF. Use standard materials without extra codecs. Use MP3, WAV or Ogg for music. Keep the scene in stage coordinates. Leave the host marble, rails and cameras out of your model.
-- Check every constraint. If working in the creator repository with file access, run node check.mjs your-id.zip on the finished archive and fix any reported issues. Never invent references to missing assets. If you only have JSON, I can add scenery or music in the creator kit.
+Before building, explore three wildly different interpretations privately. Pick the one with the strongest image, the clearest cause and effect, and a moment that can only be experienced from the marble. Commit to one visual language. Choose the materials, silhouettes, palette and motion that belong to this particular world.
+
+Compose the overview like a collectible moving illustration. Design one arresting focal form, a distinct middle distance and a background with breathing room. Vary scale and depth. Give the eye a quiet area behind the moving marble. Use edge light, shadow, surface detail and atmospheric perspective deliberately. Every object should feel like it belongs. Spend the asset budget on distinctive authored geometry and animation. Use instancing, shared materials and small textures where they help.
+
+Choreograph a sequence the viewer can follow. Let the first contact teach the world's rule. Build anticipation, release stored energy and surprise us with a change in scale, direction or rhythm. Let consequences travel ahead of the marble. Animate secondary details that settle after contact. End on a legible release into the next world. In POV, stage at least one reveal that the wide view cannot convey. Protect the sightline and let the camera recover after a fast turn. Score the motion with a specific sonic identity, impact accents and room for silence. These are creative suggestions. Break them if the idea calls for it.
+
+Player contract
+
+- One real player marble throughout. Preserve its ID, appearance, glow and trail. The host supplies it and both cameras. Never model a stand-in ball.
+- The host drops the marble in at screen top center and takes it out at bottom center through a shared tunnel. You decide the entire action in between. Leave the arrival and departure clear.
+- Set seconds to the whole experience, at most 20. The host uses 1.06 s for arrival, 0.397 s for release and 1.35 s for the tunnel. Action duration equals seconds minus 2.807. Music begins on entry. Test overview and POV from start to finish without touching anything. No clicks, steering or decisions.
+- Keep the entire ZIP and its unpacked contents each within 10,000,000 bytes. Pack local assets with machine.json, including any buffers and textures. Scripts and network resources cannot power the ride. Bake simulations and custom procedural effects into the exported animation or motion data.
+
+Choose one way to carry the marble
+
+1. Animated guide. This gives a 3D artist the most freedom. Use "guide":"Seed" and "model":"art/world.glb" with an animated empty named Seed in the active scene. Its world position is the center of the player marble. You may animate its parent. Bake constraints and simulations before export. Export a unique, simply named marker, a scene mesh and the animation in one take. The player's clock fits the longest clip of each freeform model to the action duration and plays it once. Shorter clips hold their last frame. Check alignment at every transfer. No path, rails, props or motion array required.
+
+2. Timed motion. Supply "motion" as a list of [u,x,y,z] beats ordered from u=0 to u=1 across the action. Add an optional fifth value to the DESTINATION beat. "linear" is constant speed, "smooth" eases both ends, "in" accelerates and "out" brakes. A number adds a parabolic arc of that height at midflight. Repeat a position later to hold. You can also bake a simulation as dense samples. No generated track or floor appears. Build scenery with models or props.
+
+3. Curve. Use "path" as a list of [x,y,z] and set "rails":false for a smooth invisible curve through 2–4,096 points. For the classic built-in track, omit rails and follow the legacy track spec below.
+
+Format
+
+Use only the fields described here. Always include a unique id matching ^[a-z][a-z0-9-]{1,39}$, a title and author of 1–32 plain characters each, seconds above 2.807 and up to 20, and exactly one movement format. Reserved ids are death-machine, midnight-midway and hyperspace. In freeform rides sky, mist, light and rail are optional #RRGGBB colors. props defaults to [] and marbles to 1. Use X right, Y up, positive Z toward the viewer in exported glTF. The marble radius is about 0.165. A comfortable overview spans about 12 units across and 10 high, centered near [0,5,0]. This is a scale reference. Freeform rides can use their own coordinates. Keep motion coordinates, arc heights and stock prop positions within ±10,000 units. Use a stock prop size from 0.001 to 10,000 in freeform rides.
+
+A minimal timed example for syntax only. Replace the whole concept and choreography.
+{"id":"aftertouch","title":"Aftertouch","author":"Anonymous","seconds":15,"sky":"#071832","mist":"#703b88","light":"#ffc687","motion":[[0,0,8,0],[0.12,-3.9,6.1,1,1],[0.28,1.6,5.6,-1,2.4],[0.34,1.6,5.6,-1],[0.5,4,3.8,0,1.5],[0.76,-3,3.4,1.8,2.7],[0.93,0,1.8,2,1.3],[1,0,0.6,2,"in"]],"props":[["Bell",-3.9,5.34,1,0.7,"strike"],["Bell",1.6,4.84,-1,0.7,"strike"],["Bell",4,3.04,0,0.7,"strike"],["Bell",-3,2.64,1.8,0.7,"strike"]]}
+
+Optional media. Use model for a relative GLB or glTF 2.0 path, or a list of paths. Use standard materials, unlit or emissive effects and local PNG, JPEG or WebP textures. Include all .bin files. Texture paths are relative to the glTF. Use music for a relative MP3, WAV or Ogg path. Add only files that really exist. Keep source and credits if useful and remove private files.
+
+Optional stock props. Use [type,x,y,z,size,motion] or append a hex color and three scale multipliers from 0.05 to 6. Built-in motion names are still, turn, sway, bob, strike and ride. A strike swings and chimes when the marble reaches its closest approach. Use up to 100 points. Backdrop costs 12, Roundabout 10, Wheel 8, Bouquet 6, Kiosk and Engine 3 each and Tent 2. Bell, Cog, Bear, Box, Sphere, Ring, Cone and Cylinder cost 1 each. These limits apply to stock props. You can build the entire world in the model instead.
+
+Optional legacy track only. Supply all four colors, marbles 1 and props. Use 2–128 path points, first [0,y,z] with y at least 6, last [0,1.42,2.46]. Keep x within ±6, y from 0.75 to 9.5, z from -2 to 3 and successive points at least 0.35 apart in XY. Stock prop positions use x within ±6, y 0–10, z within ±3, size 0.05–2.
+
+Delivery
+
+Run node check.mjs your-id.zip in the creator kit if available. Fix all failures. If you have a browser, inspect the actual player workshop in both views, especially the fastest beat, first contact, final release and a narrow phone layout. Improve any confusing, flat, repetitive or obscured moments. Never claim a test you did not run. Return the final playable file. I will reply to the announcement tweet with its public download link for manual review. Do not post anything for me.
