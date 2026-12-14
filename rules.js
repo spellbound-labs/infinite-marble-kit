@@ -70,6 +70,7 @@ export function issues(data,builtin=false,assets={}){
   for(const key of ['title','author'])check(typeof data[key]==='string'&&data[key].trim().length>0&&data[key].length<=32&&!/[<>\u0000-\u001f]/.test(data[key]),key+' needs 1–32 plain text characters.')
   for(const key of ['sky','mist','rail','light'])check(color(data[key]),key+' needs a six-digit hex color.')
   check(data.marbles===1,'Set marbles to 1. The host supplies the player’s marble.')
+  if(native&&data.id==='hyperspace')return errors // Analytic orbits are supplied by the player.
   if(!native)check(bounded(data.seconds,overhead,maxSeconds)&&data.seconds>overhead,'Total seconds must exceed the '+overhead.toFixed(3)+' s handoff time and be at most 20 s.')
   const {path,props}=data,free=freeRide(data)
   const modes=['guide','motion','path'].filter(key=>key in data)
