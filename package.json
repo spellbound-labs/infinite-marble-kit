@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "check": "node check.mjs",
-    "test": "node test.mjs && node check.mjs examples/lunar-pier.json examples/moonseed.zip examples/aftertouch.json"
+    "test": "node test.mjs && node check.mjs examples/undertow.zip examples/lunar-pier.json examples/moonseed.zip examples/aftertouch.json"
   }
 }

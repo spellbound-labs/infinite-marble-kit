@@ -5,6 +5,11 @@ import {freeRide,motionError,checkGuide} from './motion.js'
 export const maxBytes=10_000_000, maxSeconds=20
 export const dropTime=1.06,shaftTime=1.35,fallTime=.397
 export const overhead=dropTime+shaftTime+fallTime
+// Short code rides scale the handoffs down so seconds always includes the tunnel.
+export function codeTiming(seconds){
+  const k=Math.min(1,seconds/(overhead+1))
+  return {arrival:dropTime*k,release:fallTime*k,tunnel:shaftTime*k,duration:seconds-overhead*k}
+}
 export const builtins=['death-machine','midnight-midway','hyperspace']
 const keys=['id','title','author','sky','mist','rail','light','seconds','marbles','path','props','model','music','motion','guide','rails']
 const types=['Wheel','Roundabout','Bouquet','Kiosk','Tent','Engine','Bell','Cog','Bear','Backdrop','Box','Sphere','Ring','Cone','Cylinder']
@@ -41,13 +46,22 @@ export function checkGLB(raw){
   return header
 }
 export function normalize(data){
-  if(!data||typeof data!=='object'||Array.isArray(data)||!freeRide(data))return data
+  if(!data||typeof data!=='object'||Array.isArray(data)||'entry' in data||!freeRide(data))return data
   return {sky:'#0b1021',mist:'#564471',light:'#ffce92',rail:'#23838c',marbles:1,props:[],...data}
 }
 export function issues(data,builtin=false,assets={}){
   const errors=[]
   const check=(ok,message)=>{if(!ok)errors.push(message)}
   if(!data||typeof data!=='object'||Array.isArray(data))return ['Supply one machine object.']
+  if('entry' in data){
+    check(typeof data.id==='string'&&/^[a-z][a-z0-9-]{1,39}$/.test(data.id)&&!builtins.includes(data.id),'Choose an unused lowercase id of 2–40 letters, digits or hyphens, starting with a letter.')
+    for(const key of ['title','author'])check(typeof data[key]==='string'&&data[key].trim()&&!/[<>\u0000-\u001f]/.test(data[key]),'Include plain text for '+key+'.')
+    check(Number.isFinite(data.seconds)&&data.seconds>0&&data.seconds<=maxSeconds,'Set seconds above zero and at most 20, including the tunnel.')
+    check(assets.program,'Include the JavaScript entry file in your ZIP.')
+    check(!('music' in data)||assets.music,'Include your soundtrack in the ZIP.')
+    check(!data.controls&&data.pov!==false&&(!('marbles' in data)||data.marbles===1),'Use one player marble, both views and no controls.')
+    return errors
+  }
   const native=builtin&&['midnight-midway','hyperspace'].includes(data.id)
   if(native&&freeRide(data))return ['Built-in rides need their authored track.']
   const allowed=native?[...keys,'speed']:keys

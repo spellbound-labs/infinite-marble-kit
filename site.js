@@ -1,17 +1,18 @@
-import {encode,bytes,maxBytes,dropTime,overhead} from './rules.js?v=free'
+import {encode,bytes,maxBytes,dropTime,overhead} from './rules.js?v=code1'
 import {motionAt,freeRide} from './motion.js'
-import {bindUpload,openPackage,review,savePackage,downloadFile,folder} from './bundle.js?v=free'
+import {bindUpload,openPackage,review,savePackage,downloadFile,folder} from './bundle.js?v=code1'
 const $=id=>document.getElementById(id)
 const load=async path=>(await fetch(path)).text()
-const [prompt,example]=await Promise.all([load('ASTRA.txt?v=free'),load('examples/aftertouch.json')])
+const [prompt,example]=await Promise.all([load('ASTRA.txt?v=code1'),load('examples/aftertouch.json')])
 const panel=document.querySelector('.panel')
 const reviews=[...document.querySelectorAll('.review')]
 const report=(status,message,result='')=>{
   $('status').textContent=status;$('report').textContent=message
   panel.dataset.result=result
 }
-let download,version=0
+let download,program,version=0
 function reset(){
+  $('program').hidden=true;program=null
   version++;download=null;$('save').hidden=true
   reviews.forEach(input=>input.checked=false)
   $('reply').classList.remove('done')
@@ -21,6 +22,16 @@ function reset(){
   for(const id of ['time','size','name'])$(id).textContent=''
 }
 function plot(data,length){
+  $('program').hidden=!data.entry
+  if(data.entry){
+    $('map').hidden=$('guide').hidden=true
+    $('plotLabel').textContent='Custom code'
+    $('entry').textContent=data.entry
+    $('name').textContent=data.title
+    $('time').textContent=data.seconds+' s'
+    $('size').textContent=length.toLocaleString()+' B'
+    return
+  }
   $('guide').hidden=!data.guide
   $('map').hidden=!!data.guide
   $('plotLabel').textContent=data.guide?'Movement · 3D model':data.motion?'Timed motion · front view':'Curve · front view'
@@ -110,7 +121,7 @@ async function receive(file,demo=false){
   const run=version
   report('Opening','Reading your project…')
   try{
-    if(file.size>maxBytes)throw Error('Choose a ZIP or JSON up to 10 MB.')
+    if(file.size>maxBytes)throw Error('Choose a JS, ZIP or JSON up to 10 MB.')
     const next=await openPackage(new Uint8Array(await file.arrayBuffer()),file.name)
     if(run!==version)return
     showingDemo=demo
@@ -120,6 +131,7 @@ async function receive(file,demo=false){
 }
 bindUpload($('open'),$('file'),receive)
 $('beats').onclick=()=>{showingDemo=false;project({text:example});check()}
+$('codeDemo').onclick=()=>exampleZip('undertow')
 $('sample').onclick=()=>exampleZip('moonseed')
 $('classic').onclick=()=>exampleZip('lunar-pier')
 async function exampleZip(id){
@@ -157,14 +169,17 @@ async function check(){
       raw=encode(data);bundle={files,manifest}
     }
     if(version!==run)return
-    const {size,errors,data}=review(raw,bundle)
+    const {size,errors,data,program:source,music}=review(raw,bundle)
     if(errors.length)throw Error(errors.join('\n'))
     report('Packing','Preparing your download…')
     const output=await savePackage(data,bundle)
     if(version!==run)return
     plot(data,size)
     const details=bundle.files?output.blob.size.toLocaleString()+' B zipped · '+size.toLocaleString()+' B unpacked\n':''
-    report('Format passed',details+'Centered endpoints · Within time and file limits · Automatic · One player marble\nWatch both camera views to check visibility and media playback.','pass')
+    if(source){
+      program={manifest:data,program:source,music}
+      report('Package checked',details+'The checker has not run your code. Play both views to check the ride.','pass')
+    }else report('Format passed',details+'Centered endpoints · Within time and file limits · Automatic · One player marble\nWatch both camera views to check visibility and media playback.','pass')
     download=output
     $('save').textContent=bundle.files?'Download ZIP ↓':'Download JSON ↓'
     $('save').hidden=false
@@ -174,3 +189,7 @@ async function check(){
 $('check').onclick=check
 $('save').onclick=()=>{if(download)downloadFile(download)}
 reviews.forEach(input=>input.onchange=()=>$('reply').classList.toggle('done',!!download&&reviews.every(i=>i.checked)))
+
+import {preview} from './preview.js?v=code1'
+$('runWide').onclick=()=>preview(program,false)
+$('runPov').onclick=()=>preview(program,true)

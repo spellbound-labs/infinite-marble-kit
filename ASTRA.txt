@@ -1,48 +1,49 @@
-Create a finished, playable miniature world for Infinite Marble Machine. Act as its art director, animator and sound designer. Make it unmistakably original.
+Build an original, playable Three.js world for Infinite Marble Machine.
 
 My idea and public credit
 {{idea}}
 
-Follow the idea above. If it leaves the direction open, choose one boldly. Supply a finished ZIP if you have file tools. If you can only give text, return a valid standalone JSON object without fences or commentary. Use Anonymous when no credit is supplied.
+You have creative control. Follow my idea wherever it leads. If I leave the direction open, surprise me. Imagine the moment someone would rewind to see again. Build the world around that moment.
 
-Creative brief
+The only story you owe me is how my marble gets from A to B. Invent your own physics, stage a miniature drama, animate a painting, bend space, or do something nobody has seen before. No track, predefined path, mechanism, genre, visual style or stock assets are required. Write your own Three.js code. Use custom GLSL, simulations, procedural geometry, instancing, particles, postprocessing, animation and sound however the idea warrants.
 
-Your only narrative obligation is to get my marble from A to B. The world can carry, swallow, launch, transform around, orbit or dream about it. Rails, gravity, machinery, realistic physics and even a visible path are optional. Invent how this world works. A soft object might store a collision as a fold, unfold into a sail and ferry the marble into a thunderhead. Invent your own surprising interaction.
+Aim for one extraordinary moving image in the overview and an equally compelling ride from inside it. Give the marble a readable silhouette and let its presence matter. Consider what changes before, during and after a collision. What does the viewer discover at marble scale? Use rhythm, depth, materials, lighting and sound with intention. These are invitations, not a checklist. Let the concept dictate the craft.
 
-Before building, explore three wildly different interpretations privately. Pick the one with the strongest image, the clearest cause and effect, and a moment that can only be experienced from the marble. Commit to one visual language. Choose the materials, silhouettes, palette and motion that belong to this particular world.
+The shared rules
 
-Compose the overview like a collectible moving illustration. Design one arresting focal form, a distinct middle distance and a background with breathing room. Vary scale and depth. Give the eye a quiet area behind the moving marble. Use edge light, shadow, surface detail and atmospheric perspective deliberately. Every object should feel like it belongs. Spend the asset budget on distinctive authored geometry and animation. Use instancing, shared materials and small textures where they help.
+• The player's personalized marble falls in at top center and leaves at bottom center through the common tunnel. Keep it as the subject in both overview and marble POV.
+• The whole experience takes at most 20 seconds including the handoff.
+• Keep the complete ZIP and its unpacked contents within 10 MB each (10,000,000 bytes).
+• The ride plays itself. No input, steering or choices. Switching cameras must not change the simulation.
+• All concepts, techniques, music and art directions are welcome.
+• I will reply to the announcement tweet with a public download link for manual inclusion. Do not post on my behalf.
 
-Choreograph a sequence the viewer can follow. Let the first contact teach the world's rule. Build anticipation, release stored energy and surprise us with a change in scale, direction or rhythm. Let consequences travel ahead of the marble. Animate secondary details that settle after contact. End on a legible release into the next world. In POV, stage at least one reveal that the wide view cannot convey. Protect the sightline and let the camera recover after a fast turn. Score the motion with a specific sonic identity, impact accents and room for silence. These are creative suggestions. Break them if the idea calls for it.
+How to plug into the player
 
-Player contract
+Deliver a ZIP containing machine.json, your JavaScript and any assets. Three.js r176, the renderer, clock, cameras, glass marble, glow, trail and tunnel are supplied. Choose a unique lowercase slug for id, use my public name or Anonymous, and replace the example metadata.
 
-- One real player marble throughout. Preserve its ID, appearance, glow and trail. The host supplies it and both cameras. Never model a stand-in ball.
-- The host drops the marble in at screen top center and takes it out at bottom center through a shared tunnel. You decide the entire action in between. Leave the arrival and departure clear.
-- Set seconds to the whole experience, at most 20. The host uses 1.06 s for arrival, 0.397 s for release and 1.35 s for the tunnel. Action duration equals seconds minus 2.807. Music begins on entry. Test overview and POV from start to finish without touching anything. No clicks, steering or decisions.
-- Keep the entire ZIP and its unpacked contents each within 10,000,000 bytes. Pack local assets with machine.json, including any buffers and textures. Scripts and network resources cannot power the ride. Bake simulations and custom procedural effects into the exported animation or motion data.
+{"id":"my-world","title":"My World","author":"Anonymous","seconds":20,"entry":"main.js"}
 
-Choose one way to carry the marble
+Write main.js as an ES module. Its default export receives a live Three.js scene and may be async. Return an update function or an object with hooks. This is the interface, not a design template.
 
-1. Animated guide. This gives a 3D artist the most freedom. Use "guide":"Seed" and "model":"art/world.glb" with an animated empty named Seed in the active scene. Its world position is the center of the player marble. You may animate its parent. Bake constraints and simulations before export. Export a unique, simply named marker, a scene mesh and the animation in one take. The player's clock fits the longest clip of each freeform model to the action duration and plays it once. Shorter clips hold their last frame. Check alignment at every transfer. No path, rails, props or motion array required.
+export default async function create({ THREE, scene, renderer, marble, radius, profile, camera, duration, glb, texture, asset, bytes, text, play }) {
+  // Build your world here. Put marble.position at the first contact.
+  return {
+    update({ t, dt, u }) {
+      // Advance the world and move the supplied marble in world space.
+      // t and dt are action seconds. u goes from 0 to 1.
+    }
+  }
+}
 
-2. Timed motion. Supply "motion" as a list of [u,x,y,z] beats ordered from u=0 to u=1 across the action. Add an optional fifth value to the DESTINATION beat. "linear" is constant speed, "smooth" eases both ends, "in" accelerates and "out" brakes. A number adds a parabolic arc of that height at midflight. Repeat a position later to hold. You can also bake a simulation as dense samples. No generated track or floor appears. Build scenery with models or props.
+The player owns the animation loop. The first update has t=0 and dt=0. Use duration for your action clock. For a 20 s ride it is 17.193 s. The player adds the centered arrival, release and tunnel automatically at the positions you choose. The marble is a THREE.Mesh of radius 0.165. Keep its identity and finish. Any world scale is possible. The default camera looks at [0,5,0] from +Z. Position it yourself for any other composition.
 
-3. Curve. Use "path" as a list of [x,y,z] and set "rails":false for a smooth invisible curve through 2–4,096 points. For the classic built-in track, omit rails and follow the legacy track spec below.
+Use the default cameras and render, or direct them yourself. Optional hooks are camera({camera,t,u,width,height}), pov({view,t,u}) to customize the chase lens, and render({renderer,scene,view,pov,time,delta}) for your own render pipeline. If you implement render, draw to the screen using the selected view. Make sure both views show the player's marble. No separate animation loop is needed.
 
-Format
+Import from 'three' and local ES modules, or bundle your own libraries including physics engines. The player runs your module in an isolated WebGL 2 worker with OffscreenCanvas. Use worker-compatible code and pack dependencies locally. No page DOM or external network is available. Load local assets relative to machine.json with await glb(path), await texture(path), text(path), bytes(path) or asset(path) for a blob URL. Use play(path, volume, rate, pan) for sound cues and optional "music":"sound/score.mp3" in machine.json for a soundtrack.
 
-Use only the fields described here. Always include a unique id matching ^[a-z][a-z0-9-]{1,39}$, a title and author of 1–32 plain characters each, seconds above 2.807 and up to 20, and exactly one movement format. Reserved ids are death-machine, midnight-midway and hyperspace. In freeform rides sky, mist, light and rail are optional #RRGGBB colors. props defaults to [] and marbles to 1. Use X right, Y up, positive Z toward the viewer in exported glTF. The marble radius is about 0.165. A comfortable overview spans about 12 units across and 10 high, centered near [0,5,0]. This is a scale reference. Freeform rides can use their own coordinates. Keep motion coordinates, arc heights and stock prop positions within ±10,000 units. Use a stock prop size from 0.001 to 10,000 in freeform rides.
+Creator kit and API
+https://github.com/spellbound-labs/infinite-marble-kit
+https://spellbound-labs.github.io/infinite-marble-kit/
 
-A minimal timed example for syntax only. Replace the whole concept and choreography.
-{"id":"aftertouch","title":"Aftertouch","author":"Anonymous","seconds":15,"sky":"#071832","mist":"#703b88","light":"#ffc687","motion":[[0,0,8,0],[0.12,-3.9,6.1,1,1],[0.28,1.6,5.6,-1,2.4],[0.34,1.6,5.6,-1],[0.5,4,3.8,0,1.5],[0.76,-3,3.4,1.8,2.7],[0.93,0,1.8,2,1.3],[1,0,0.6,2,"in"]],"props":[["Bell",-3.9,5.34,1,0.7,"strike"],["Bell",1.6,4.84,-1,0.7,"strike"],["Bell",4,3.04,0,0.7,"strike"],["Bell",-3,2.64,1.8,0.7,"strike"]]}
-
-Optional media. Use model for a relative GLB or glTF 2.0 path, or a list of paths. Use standard materials, unlit or emissive effects and local PNG, JPEG or WebP textures. Include all .bin files. Texture paths are relative to the glTF. Use music for a relative MP3, WAV or Ogg path. Add only files that really exist. Keep source and credits if useful and remove private files.
-
-Optional stock props. Use [type,x,y,z,size,motion] or append a hex color and three scale multipliers from 0.05 to 6. Built-in motion names are still, turn, sway, bob, strike and ride. A strike swings and chimes when the marble reaches its closest approach. Use up to 100 points. Backdrop costs 12, Roundabout 10, Wheel 8, Bouquet 6, Kiosk and Engine 3 each and Tent 2. Bell, Cog, Bear, Box, Sphere, Ring, Cone and Cylinder cost 1 each. These limits apply to stock props. You can build the entire world in the model instead.
-
-Optional legacy track only. Supply all four colors, marbles 1 and props. Use 2–128 path points, first [0,y,z] with y at least 6, last [0,1.42,2.46]. Keep x within ±6, y from 0.75 to 9.5, z from -2 to 3 and successive points at least 0.35 apart in XY. Stock prop positions use x within ±6, y 0–10, z within ±3, size 0.05–2.
-
-Delivery
-
-Run node check.mjs your-id.zip in the creator kit if available. Fix all failures. If you have a browser, inspect the actual player workshop in both views, especially the fastest beat, first contact, final release and a narrow phone layout. Improve any confusing, flat, repetitive or obscured moments. Never claim a test you did not run. Return the final playable file. I will reply to the announcement tweet with its public download link for manual review. Do not post anything for me.
+Build the actual experience, then play it. If the kit is available run node check.mjs your-id.zip. Run the entire scene in both views, watch on wide and narrow screens, and refine weak or obscured moments. Fix any runtime or shader errors. Tell me what you really tested. Return the final playable ZIP. If your tools only allow text, give me a complete self-contained main.js I can save directly and drop into the kit.

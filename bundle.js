@@ -1,10 +1,16 @@
-import {inspect,checkGLB,maxBytes,encode,isMP3} from './rules.js?v=free'
+import {inspect,checkGLB,maxBytes,encode,isMP3} from './rules.js?v=code1'
 import {unzip,zipFiles} from './zip.js'
 
 const decoder=new TextDecoder('utf-8',{fatal:true}),encoder=new TextEncoder()
 export const folder=name=>name.slice(0,name.lastIndexOf('/')+1)
 export async function openPackage(raw,name){
-  if(raw.length>maxBytes)throw Error('Choose a ZIP or JSON up to 10 MB.')
+  if(raw.length>maxBytes)throw Error('Choose a ZIP, JS or JSON up to 10 MB.')
+  if(/\.m?js$/i.test(name)){
+    const title=name.split(/[\\/]/).at(-1).replace(/\.m?js$/i,'').replace(/[^a-z0-9 -]/ig,' ').trim()||'My level'
+    const id=('level-'+title.toLowerCase().replace(/ +/g,'-')).slice(0,40)
+    const manifest='machine.json',text=encode({id,title,author:'Anonymous',seconds:20,entry:'main.js'})
+    return {text,manifest,files:new Map([[manifest,encoder.encode(text)],['main.js',raw]])}
+  }
   if(!/\.zip$/i.test(name)&&!(raw[0]===80&&raw[1]===75))return {text:decoder.decode(raw)}
   const files=await unzip(raw)
   const json=[...files.keys()].filter(k=>/\.json$/i.test(k))
@@ -76,6 +82,13 @@ export function review(text,pkg={}){
   const embedded=uri=>typeof uri==='string'&&uri.startsWith('data:')
   return inspect(text,{extraBytes,resolve(data){
     const assets={}
+    if(data&&typeof data==='object'&&'entry' in data){
+      const {name,raw}=resource(files,manifest,data.entry)
+      if(!/\.m?js$/i.test(name)||!decoder.decode(raw).trim())throw Error('Use a JavaScript entry module (.js or .mjs).')
+      assets.program={files,manifest,entry:name}
+      if(data.music!=null)assets.music=audio(files,manifest,data.music)
+      return assets
+    }
     if(data?.model!=null&&!embedded(data.model)){
       const list=Array.isArray(data.model)?data.model:[data.model]
       if(!list.length)throw Error('Include at least one scene file or remove model.')

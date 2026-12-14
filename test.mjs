@@ -18,7 +18,7 @@ for(const patch of [
   {props:[['Bell',0,1,0,1,'waitForClick']]}
 ])assert(test(patch).length,JSON.stringify(patch))
 assert(inspect('{').errors.length)
-assert.deepEqual(JSON.parse(readFileSync('ASTRA.txt','utf8').split('\n').find(line=>line.startsWith('{"id"'))),JSON.parse(readFileSync('examples/aftertouch.json')))
+assert.deepEqual(JSON.parse(readFileSync('ASTRA.txt','utf8').split('\n').find(line=>line.startsWith('{"id"'))),{id:'my-world',title:'My World',author:'Anonymous',seconds:20,entry:'main.js'})
 console.log('Timing, entry, exit, size, assets, views, input, identity and prompt checks passed.')
 
 import {openPackage,review,savePackage} from './bundle.js'
@@ -76,3 +76,22 @@ assert.deepEqual(guide.errors,[])
 assert(!guide.data.path)
 assert(review(encode({...guide.data,guide:'Missing'}),bloom).errors.length)
 console.log('Free motion, timing, rail-free curves and animated guide checks passed.')
+const source=Buffer.from('throw Error("Checker must never execute project code")')
+const js=await openPackage(source,'Strange planet.js')
+const checked=review(js.text,js)
+assert.deepEqual(checked.errors,[])
+assert.equal(checked.data.id,'level-strange-planet')
+const custom={...checked.data,seconds:20,config:{custom:true}}
+assert.deepEqual(review(encode(custom),js).errors,[])
+assert(inspect(encode(custom)).errors.length)
+for(const patch of [{entry:'missing.js'},{entry:'https://example.com/level.js'},{entry:'machine.json'},{entry:'../main.js'},
+  {seconds:20.001},{seconds:0},{controls:'steer'},{pov:false},{marbles:2},{id:'hyperspace'}])
+  assert(review(encode({...custom,...patch}),js).errors.length)
+const project=await openPackage(readFileSync('examples/undertow.zip'),'undertow.zip')
+const ride=review(project.text,project)
+assert.deepEqual(ride.errors,[])
+assert.equal(ride.program.entry,'main.js')
+const again=await savePackage(ride.data,project)
+const saved=await openPackage(new Uint8Array(await again.blob.arrayBuffer()),again.name)
+for(const [name,bytes] of project.files)assert.deepEqual(bytes,saved.files.get(name))
+console.log('JavaScript package checks, script-free inspection and ZIP round trip passed.')
