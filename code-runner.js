@@ -1,3 +1,5 @@
+import {resource} from './bundle.js'
+
 // The only script in the iframe is this fixed launcher. No project content
 // is interpolated into HTML. The worker has no DOM, cookies or host origin.
 const launcher=`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src blob: data:; img-src blob: data:; base-uri 'none'; form-action 'none'">
@@ -29,7 +31,7 @@ async function engine(url){
 
 // The host controls time, pause, viewing direction and the mandatory exit.
 // Queue only the latest frame so a slower GPU never accumulates a backlog.
-export function codeRunner({url,canvas,program,manifest,profile,state,onReady,onError,onSound}){
+export function codeRunner({url,canvas,program,manifest,profile,state,onReady,onError,onSound,onDistance}){
   const iframe=document.createElement('iframe')
   iframe.hidden=true
   iframe.setAttribute('sandbox','allow-scripts')
@@ -50,14 +52,22 @@ export function codeRunner({url,canvas,program,manifest,profile,state,onReady,on
     if(disposed)return
     disposed=true
     clearTimeout(watch)
+    document.removeEventListener('visibilitychange',visibility)
     removeEventListener('message',receive)
     port.close()
     iframe.contentWindow?.postMessage('stop','*')
     iframe.remove()
     canvas.remove()
   }
+  // A background tab can suspend a worker while the timeout still runs.
+  function visibility(){
+    if(document.hidden)clearTimeout(watch)
+    else if(busy)watchdog(ready?5500:18000)
+  }
+  document.addEventListener('visibilitychange',visibility)
   function watchdog(ms){
     clearTimeout(watch)
+    if(document.hidden)return
     watch=setTimeout(()=>fail('The level stopped responding. Check setup, shaders and update().'),ms)
   }
   function render(frame){
@@ -85,6 +95,7 @@ export function codeRunner({url,canvas,program,manifest,profile,state,onReady,on
     else{output.drawImage(image,0,0);image.close()}
     busy=false
     if(!ready){ready=true;onReady()}
+    onDistance?.(data.distance)
     if(Array.isArray(data.sounds))for(const hit of data.sounds.slice(0,12))onSound?.(hit)
     if(next){const frame=next;next=null;render(frame)}
   }
@@ -108,18 +119,23 @@ export function codeRunner({url,canvas,program,manifest,profile,state,onReady,on
 // never supplies a URL to the host. A mute, pause or exit cancels late cues.
 export function samplePlayer(program,getBus){
   const cache=new Map(),voices=new Set()
-  let stopped=false
+  let stopped=false,activeBus
+  function silence(){
+    for(const voice of voices)voice.stop()
+    voices.clear()
+    activeBus=null
+  }
   async function play(hit){
     const bus=getBus()
     if(!bus||stopped||!hit||typeof hit.path!=='string')return
-    const base=program.manifest.slice(0,program.manifest.lastIndexOf('/')+1)
-    const raw=program.files.get(base+hit.path.replace(/^\.\//,''))
-    if(!raw||voices.size>=24)return
+    if(activeBus!==bus){silence();activeBus=bus}
+    if(voices.size>=24)return
     const ctx=bus.context
     try{
+      const {raw}=resource(program.files,program.manifest,hit.path)
       if(!cache.has(raw))cache.set(raw,ctx.decodeAudioData(Uint8Array.from(raw).buffer))
       const buffer=await cache.get(raw)
-      if(stopped||getBus()!==bus||voices.size>=24)return
+      if(stopped||activeBus!==bus||getBus()!==bus||voices.size>=24)return
       const voice=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
       const clamp=(n,min,max,base)=>Number.isFinite(n)?Math.min(max,Math.max(min,n)):base
       gain.gain.value=clamp(hit.volume,0,1,.5)
@@ -132,5 +148,5 @@ export function samplePlayer(program,getBus){
       voice.start()
     }catch(error){console.warn('Unable to play local cue',error)}
   }
-  return {play,dispose(){stopped=true;for(const voice of voices)voice.stop();cache.clear()}}
+  return {play,silence,dispose(){stopped=true;silence();cache.clear()}}
 }

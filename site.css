@@ -79,3 +79,32 @@ li{margin:7px 0}
 #screen{height:70vh;background:#010307}
 #screen canvas{display:block;width:100%;height:100%}
 #progress{padding:10px 4px 0;font:14px/1.5 monospace;overflow-wrap:anywhere}
+
+.resources,.stops{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.resources a{font-size:14px;color:var(--gold)}
+.resources a:first-child{background:var(--cream);padding:11px 20px;border-radius:28px;color:#14111e;text-decoration:none;font-weight:bold}
+.resources a:first-child:hover{background:var(--gold)}
+#program .options{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:6px 0 16px}
+#program .options label{margin:0;text-align:left;letter-spacing:.1em}
+#program select,#downloadLink{display:block;font:14px/1.5 Arial,sans-serif;color:var(--cream);background:#080b17;border:1px solid #ffffff3d;border-radius:8px;padding:8px;margin-top:5px}
+#program button{margin:3px}
+#submission{padding-top:2px;border-top:1px solid var(--line)}
+#downloadLink{width:100%;margin-bottom:12px;padding:12px}
+#replyStatus{display:block;color:var(--gold);font:14px/1.5 Arial,sans-serif;overflow-wrap:anywhere;white-space:pre-line;user-select:text}
+#replyStatus:not(:empty){margin-top:12px}
+#live{padding:36px 0 24px;border-top:1px solid var(--line)}
+#live h2{margin-top:12px}
+#live p{max-width:76ch}
+.stops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0}
+.stops a{display:flex;align-items:center;justify-content:space-between;font:21px Georgia,serif;text-decoration:none;padding:17px 19px;border:1px solid var(--line);border-radius:12px;background:#ffffff06}
+.stops a:after{content:'↗';font:14px Arial,sans-serif;color:var(--gold)}
+.stops a:hover{border-color:var(--gold)}
+@media(max-width:700px){
+  header{height:auto;flex-wrap:wrap;padding:16px 0}
+  .resources{gap:14px}
+  .stops{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stops a{font-size:17px;padding:12px;gap:5px}
+  #playback>div:first-child{flex-wrap:wrap}
+  #playback strong{flex-basis:100%}
+  #screen{height:60dvh}
+}

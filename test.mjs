@@ -95,3 +95,35 @@ const again=await savePackage(ride.data,project)
 const saved=await openPackage(new Uint8Array(await again.blob.arrayBuffer()),again.name)
 for(const [name,bytes] of project.files)assert.deepEqual(bytes,saved.files.get(name))
 console.log('JavaScript package checks, script-free inspection and ZIP round trip passed.')
+
+import {checkProject,replyText,timing} from './checks.js'
+import published from './stats-floors.js'
+assert.deepEqual(checkProject(project.text,project).errors,[])
+assert.deepEqual(checkProject(js.text,js).errors,[]) // never execute the module
+const badImport=async code=>{
+  const pkg=await openPackage(Buffer.from(code),'island.js')
+  return checkProject(pkg.text,pkg).errors.join(' ')
+}
+assert.match(await badImport('import "./missing.js"'),/Missing module/)
+assert.match(await badImport('import "./main.js"'),/circular/)
+assert.match(await badImport('import "https://example.com/remote.js"'),/inside your project/)
+assert.equal(await badImport('import * as T from "three"; import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js"'),'')
+const homepage=readFileSync('index.html','utf8')
+for(const id of published){
+  assert(checkProject(encode({...custom,id}),js).errors.length)
+  assert(checkProject(encode({...example,id})).errors.length)
+  assert(homepage.includes('https://infinitemarblemachine.com/#floor/'+id+'"'))
+}
+for(const path of ['README.md','ASTRA.txt','index.html']){
+  const body=readFileSync(path,'utf8')
+  assert(body.includes('https://infinitemarblemachine.com/#build'))
+  assert(body.includes('https://x.com/mxvdl/status/2132837114911871372?s=20'))
+  assert(!body.includes('github.io/eternalmarchine'))
+}
+assert.match(timing(custom),/17\.193 s action/)
+assert.match(timing({...custom,seconds:1}),/0\.263 s action/)
+assert.match(timing({...example,seconds:9}),/6\.193 s action/)
+assert.throws(()=>replyText(custom,'javascript:alert(1)'))
+assert.throws(()=>replyText(custom,'https://user:pass@example.com/ride.zip'))
+assert.match(replyText(ride.data,'https://example.com/ride.zip'),/Undertow · Spellbound · 16 s\nhttps:\/\/example.com\/ride.zip/)
+console.log('Live IDs, workshop links, static imports, timing and reply checks passed.')

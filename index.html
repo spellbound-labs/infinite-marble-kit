@@ -3,24 +3,31 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Creator kit · Infinite Marble Machine</title>
-  <link rel="icon" href="sigil.svg"><link rel="stylesheet" href="site.css?v=code1">
+  <meta name="description" content="Create a 20-second Three.js ride for Infinite Marble Machine. Get the Astra prompt, check your ZIP and preview your world in two camera views.">
+  <link rel="icon" href="sigil.svg"><link rel="stylesheet" href="site.css?v=live1">
 </head>
 <body>
-  <header><a class="brand" href="https://spellbound-labs.github.io/eternalmarchine/"><img src="sigil.svg" alt="">Infinite Marble Machine</a>
-    <nav><a href="#rules">Rules</a><a href="https://github.com/spellbound-labs/infinite-marble-kit">GitHub ↗</a></nav>
+  <header><a class="brand" href="https://infinitemarblemachine.com/"><img src="sigil.svg" alt="">Infinite Marble Machine</a>
+    <nav><a href="#rules">Rules</a><a href="https://infinitemarblemachine.com/#build" target="_blank" rel="noopener">Workshop ↗</a><a href="https://github.com/spellbound-labs/infinite-marble-kit">GitHub ↗</a></nav>
   </header>
   <main>
     <small>Creator kit &nbsp; / &nbsp; Open call</small>
     <h1>Build a <em>machine</em></h1>
-    <p class="lead">One marble. Twenty seconds. What world will you send it through?</p>
+    <p class="lead">One marble. Twenty seconds. Your world between two tunnels.</p>
+    <div class="resources">
+      <a href="https://infinitemarblemachine.com/" target="_blank" rel="noopener">Play the live tour ↗</a>
+      <a href="https://github.com/spellbound-labs/infinite-marble-kit/archive/refs/heads/main.zip">Download the kit ↓</a>
+      <a href="#live">Explore published machines</a>
+      <a href="https://x.com/mxvdl/status/2132837114911871372?s=20" target="_blank" rel="noopener noreferrer">Launch tweet ↗</a>
+    </div>
     <div class="columns">
       <section>
         <h2><i>01</i> Describe your world</h2>
-        <p>Give Astra a world, a feeling and your public credit. Build with your own Three.js code, custom shaders, physics, effects and sound. No prescribed path.</p>
+        <p>Describe a world and add your public credit. Open the kit files in Astra 6.3 or another coding agent, then paste in the prompt. Write your own Three.js, shaders, physics and sound. The marble can get from A to B any way you like.</p>
         <label for="idea">Your concept</label>
         <textarea id="idea" rows="3" placeholder="An origami sea that folds itself into a storm as the marble lands. Credit Tidepool."></textarea>
         <button id="copy" class="primary">Copy Astra prompt <b>↗</b></button>
-        <a class="link" href="ASTRA.txt?v=code1" target="_blank">Read the prompt</a>
+        <a class="link" href="ASTRA.txt?v=live1" target="_blank" rel="noopener">Read the prompt</a>
         <div class="examples">
           <small>Try a working project</small>
           <div><button id="codeDemo">Undertow <span>Three.js · shaders &amp; physics</span></button><a href="examples/undertow.zip" download>ZIP ↓</a></div>
@@ -59,22 +66,48 @@
           </svg>
           <div id="program" hidden>
             <small>Three.js module</small><strong id="entry"></strong>
-            <p>Run the code in an isolated preview. Check the full tunnel in the player workshop.</p>
+            <p>Try different glass and graphics settings. Preview distance stays local.</p>
+            <div class="options">
+              <label>Marble<select id="marble"><option value="stardust">Stardust · gold</option><option value="opaline">Opaline · blue</option><option value="prism">Prism · pink</option></select></label>
+              <label>Quality<select id="quality"><option value="low">Low</option><option value="balanced" selected>Balanced</option><option value="high">High</option></select></label>
+            </div>
             <button id="runWide">Play overview</button> <button id="runPov">Play POV</button>
           </div>
-          <div id="guide" hidden><small>Animated guide</small><strong id="guideName"></strong><p>The model carries your marble. See the full animation in the workshop.</p><a id="examplePlay" href="https://spellbound-labs.github.io/eternalmarchine/?demo=moonseed#build" target="_blank" rel="noopener">Open Moonseed in 3D ↗</a></div>
+          <div id="guide" hidden><small>Animated guide</small><strong id="guideName"></strong><p>The model carries your marble. See the full animation in the workshop.</p><a id="examplePlay" href="https://infinitemarblemachine.com/?demo=moonseed#build" target="_blank" rel="noopener">Open Moonseed in 3D ↗</a></div>
           <div class="bar metrics"><strong id="name">Lunar Pier</strong><span id="time">16 s</span><span id="size">486 B</span></div>
           <div id="report" role="status">Select an example or drop your own file to check it. Your files stay in this browser.</div>
           <button id="save" hidden>Download machine ↓</button>
         </div>
         <h2><i>03</i> Playtest and share</h2>
-        <p>Download your machine and open it in the <a target="_blank" rel="noopener" href="https://spellbound-labs.github.io/eternalmarchine/?edition=code#build">player workshop ↗</a>. Run both previews from start to finish.</p>
+        <p>Open your checked download in the <a target="_blank" rel="noopener" href="https://infinitemarblemachine.com/#build">live workshop ↗</a>. Run <strong>Preview overview</strong>, then reopen <strong>Workshop</strong> and run <strong>Preview POV</strong>. Watch the tunnel connect to the next world.</p>
         <label class="tick"><input type="checkbox" class="review"> Overview shows a centered drop and exit.</label>
         <label class="tick"><input type="checkbox" class="review"> POV stays clear and the same marble is visible.</label>
         <label class="tick"><input type="checkbox" class="review"> Both rides finish hands-free within 20 seconds.</label>
-        <p id="reply">Reply to the announcement tweet with a public download link to your ZIP or JSON. Spellbound adds machines manually.</p>
+        <label class="tick"><input type="checkbox" class="review"> I checked my credit and listened for missing or overlapping sounds.</label>
+        <p id="reply">Reply to the <a href="https://x.com/mxvdl/status/2132837114911871372?s=20" target="_blank" rel="noopener noreferrer">launch tweet ↗</a> with a video and a public download link to your ZIP or JSON. Spellbound reviews and adds machines manually.</p>
+        <div id="submission" hidden>
+          <label for="downloadLink">Public link to your checked file</label>
+          <input type="url" id="downloadLink" placeholder="https://…" autocomplete="off">
+          <button id="copyReply">Copy reply</button>
+          <span id="replyStatus" role="status"></span>
+          <p class="note">Test the link while signed out. Attach the video separately when you post.</p>
+        </div>
       </aside>
     </div>
+    <section id="live">
+      <small>On the live tour</small>
+      <h2>Choose your first stop</h2>
+      <p>Follow a link, personalize your marble and drop it. After your first stop the player shuffles the rest of the tour.</p>
+      <div class="stops">
+        <a href="https://infinitemarblemachine.com/#floor/death-machine">Death Machine</a>
+        <a href="https://infinitemarblemachine.com/#floor/midnight-midway">Midnight Midway</a>
+        <a href="https://infinitemarblemachine.com/#floor/hyperspace">Hyperspace</a>
+        <a href="https://infinitemarblemachine.com/#floor/koi-cascade">Koi Cascade</a>
+        <a href="https://infinitemarblemachine.com/#floor/ink-rush">Ink Rush</a>
+        <a href="https://infinitemarblemachine.com/#floor/last-second">The Last Second</a>
+      </div>
+      <p>Once published, your machine gets a share link, your credit, a play count and a heart players can toggle. Open <strong>Explore floors</strong> to copy the link. The player counts unique marbles and distance across all machines. Draft previews stay out of these totals. Your code handles the ride and its own sound.</p>
+    </section>
     <section id="rules">
       <small>Submission rules</small>
       <h2>One shared journey</h2>
@@ -85,7 +118,7 @@
         <li>Use the player’s marble in both overview and POV.</li>
         <li>Run automatically. No steering, decisions or interaction.</li>
         <li>Invent any way of getting from A to B. The design, physics, visuals, music and movement are yours.</li>
-        <li>Share your work in a reply to the announcement tweet for manual review.</li>
+        <li>Record the ride and reply to the <a href="https://x.com/mxvdl/status/2132837114911871372?s=20" target="_blank" rel="noopener noreferrer">launch tweet ↗</a> with your video and download link. Keep the video outside the ZIP.</li>
       </ol>
     </section>
   </main>
@@ -94,5 +127,5 @@
     <div id="screen"></div>
     <div id="progress" role="status"></div>
   </dialog>
-  <script type="module" src="site.js?v=code1"></script>
+  <script type="module" src="site.js?v=live1"></script>
 </body></html>

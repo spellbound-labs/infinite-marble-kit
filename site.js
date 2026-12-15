@@ -1,19 +1,23 @@
 import {encode,bytes,maxBytes,dropTime,overhead} from './rules.js?v=code1'
 import {motionAt,freeRide} from './motion.js'
-import {bindUpload,openPackage,review,savePackage,downloadFile,folder} from './bundle.js?v=code1'
+import {bindUpload,openPackage,savePackage,downloadFile,folder} from './bundle.js?v=live1'
+import {checkProject,timing,replyText} from './checks.js'
 const $=id=>document.getElementById(id)
 const load=async path=>(await fetch(path)).text()
-const [prompt,example]=await Promise.all([load('ASTRA.txt?v=code1'),load('examples/aftertouch.json')])
+const [prompt,example]=await Promise.all([load('ASTRA.txt?v=live1'),load('examples/aftertouch.json')])
 const panel=document.querySelector('.panel')
 const reviews=[...document.querySelectorAll('.review')]
 const report=(status,message,result='')=>{
   $('status').textContent=status;$('report').textContent=message
   panel.dataset.result=result
 }
-let download,program,version=0
+let download,program,checked,version=0
 function reset(){
   $('program').hidden=true;program=null
   version++;download=null;$('save').hidden=true
+  checked=null
+  $('submission').hidden=true
+  $('downloadLink').value=$('replyStatus').textContent=''
   reviews.forEach(input=>input.checked=false)
   $('reply').classList.remove('done')
   report('Draft','Check the current file before downloading.')
@@ -169,18 +173,21 @@ async function check(){
       raw=encode(data);bundle={files,manifest}
     }
     if(version!==run)return
-    const {size,errors,data,program:source,music}=review(raw,bundle)
+    const {size,errors,data,program:source,music}=checkProject(raw,bundle)
     if(errors.length)throw Error(errors.join('\n'))
     report('Packing','Preparing your download…')
     const output=await savePackage(data,bundle)
     if(version!==run)return
     plot(data,size)
-    const details=bundle.files?output.blob.size.toLocaleString()+' B zipped · '+size.toLocaleString()+' B unpacked\n':''
+    const details=data.author+' · '+data.id+'\n'+timing(data)+'\n'+
+      (bundle.files?output.blob.size.toLocaleString()+' B zipped · '+size.toLocaleString()+' B unpacked\n':'')
     if(source){
       program={manifest:data,program:source,music}
-      report('Package checked',details+'The checker has not run your code. Play both views to check the ride.','pass')
+      report('Package checked',details+'Entry and imports resolved. Code has not run. Play both views to check movement, assets and audio.','pass')
     }else report('Format passed',details+'Centered endpoints · Within time and file limits · Automatic · One player marble\nWatch both camera views to check visibility and media playback.','pass')
     download=output
+    checked=data
+    $('submission').hidden=false
     $('save').textContent=bundle.files?'Download ZIP ↓':'Download JSON ↓'
     $('save').hidden=false
   }catch(e){if(version===run)report('Needs work',e.message,'fail')}
@@ -190,6 +197,17 @@ $('check').onclick=check
 $('save').onclick=()=>{if(download)downloadFile(download)}
 reviews.forEach(input=>input.onchange=()=>$('reply').classList.toggle('done',!!download&&reviews.every(i=>i.checked)))
 
-import {preview} from './preview.js?v=code1'
+$('downloadLink').oninput=()=>$('replyStatus').textContent=''
+$('copyReply').onclick=async()=>{
+  if(!checked)return
+  let text
+  try{text=replyText(checked,$('downloadLink').value.trim())}
+  catch{$('replyStatus').textContent='Enter a public http or https link.';return}
+  try{
+    await navigator.clipboard.writeText(text)
+    $('replyStatus').textContent='Copied. Paste into your reply on X and attach the video.'
+  }catch{$('replyStatus').textContent=text}
+}
+import {preview} from './preview.js?v=live1'
 $('runWide').onclick=()=>preview(program,false)
 $('runPov').onclick=()=>preview(program,true)

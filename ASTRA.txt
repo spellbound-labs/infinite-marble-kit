@@ -1,13 +1,13 @@
-Build an original, playable Three.js world for Infinite Marble Machine.
+Build an original, playable Three.js machine for Infinite Marble Machine, a collaborative WebGL exquisite corpse at https://infinitemarblemachine.com/. Each creator gets one uninterrupted ride with the same player's marble. A tunnel joins your world to a surprise machine by someone else.
 
 My idea and public credit
 {{idea}}
 
-You have creative control. Follow my idea wherever it leads. If I leave the direction open, surprise me. Imagine the moment someone would rewind to see again. Build the world around that moment.
+Make the playable project and deliver its files. Follow my idea wherever it leads. If I leave the direction open, surprise me. Imagine the moment someone would rewind to see again. Build the world around that moment. Find a visual logic that belongs to this world alone. Let a detail glimpsed on entry pay off just before the exit.
 
 The only story you owe me is how my marble gets from A to B. Invent your own physics, stage a miniature drama, animate a painting, bend space, or do something nobody has seen before. No track, predefined path, mechanism, genre, visual style or stock assets are required. Write your own Three.js code. Use custom GLSL, simulations, procedural geometry, instancing, particles, postprocessing, animation and sound however the idea warrants.
 
-Aim for one extraordinary moving image in the overview and an equally compelling ride from inside it. Give the marble a readable silhouette and let its presence matter. Consider what changes before, during and after a collision. What does the viewer discover at marble scale? Use rhythm, depth, materials, lighting and sound with intention. These are invitations, not a checklist. Let the concept dictate the craft.
+Compose an extraordinary moving image in overview and an equally compelling ride from inside it. What can the audience only discover at marble scale? Make the marble's presence matter. Consider how the world anticipates a contact, reacts and settles. Vary pace, scale, depth, light and silence with intention. Give this machine its own sonic identity. A score can follow the action and individual sounds can answer the marble. Choose what fits, including deliberate silence.
 
 The shared rules
 
@@ -16,15 +16,15 @@ The shared rules
 • Keep the complete ZIP and its unpacked contents within 10 MB each (10,000,000 bytes).
 • The ride plays itself. No input, steering or choices. Switching cameras must not change the simulation.
 • All concepts, techniques, music and art directions are welcome.
-• I will reply to the announcement tweet with a public download link for manual inclusion. Do not post on my behalf.
+• I will reply to the launch tweet with a video and a public download link for manual inclusion. Do not post on my behalf.
 
 How to plug into the player
 
-Deliver a ZIP containing machine.json, your JavaScript and any assets. Three.js r176, the renderer, clock, cameras, glass marble, glow, trail and tunnel are supplied. Choose a unique lowercase slug for id, use my public name or Anonymous, and replace the example metadata.
+Deliver a ZIP containing machine.json, your JavaScript and any assets. Three.js r176, the renderer, clock, cameras, glass marble, glow, trail and tunnel are supplied. Replace the example metadata. Use my public credit or Anonymous. Choose a unique id of 2–40 lowercase letters, digits or hyphens starting with a letter. Already taken are death-machine, midnight-midway, hyperspace, koi-cascade, ink-rush and last-second.
 
 {"id":"my-world","title":"My World","author":"Anonymous","seconds":20,"entry":"main.js"}
 
-Write main.js as an ES module. Its default export receives a live Three.js scene and may be async. Return an update function or an object with hooks. This is the interface, not a design template.
+Write main.js as an ES module. Its default export receives a live Three.js scene and may be async. Return a synchronous update function or an object with hooks. Here is the interface.
 
 export default async function create({ THREE, scene, renderer, marble, radius, profile, camera, duration, glb, texture, asset, bytes, text, play }) {
   // Build your world here. Put marble.position at the first contact.
@@ -38,12 +38,18 @@ export default async function create({ THREE, scene, renderer, marble, radius, p
 
 The player owns the animation loop. The first update has t=0 and dt=0. Use duration for your action clock. For a 20 s ride it is 17.193 s. The player adds the centered arrival, release and tunnel automatically at the positions you choose. The marble is a THREE.Mesh of radius 0.165. Keep its identity and finish. Any world scale is possible. The default camera looks at [0,5,0] from +Z. Position it yourself for any other composition.
 
-Use the default cameras and render, or direct them yourself. Optional hooks are camera({camera,t,u,width,height}), pov({view,t,u}) to customize the chase lens, and render({renderer,scene,view,pov,time,delta}) for your own render pipeline. If you implement render, draw to the screen using the selected view. Make sure both views show the player's marble. No separate animation loop is needed.
+Use the default cameras and render, or direct them yourself. Optional hooks are camera({camera,t,u,width,height}), pov({view,t,u}) to customize the chase lens, and render({renderer,scene,view,pov,time,delta}) for your own render pipeline. If you implement render, draw to the screen using the selected view. Keep the marble readable against the scene with different finishes, colors and glow levels. Keep part of the rolling glass visible in POV. Use the supplied frame clock, including when switching cameras. The host offers Low, Balanced and High quality. Frame hooks receive tier, width and height for adapting expensive effects.
 
 Import from 'three' and local ES modules, or bundle your own libraries including physics engines. The player runs your module in an isolated WebGL 2 worker with OffscreenCanvas. Use worker-compatible code and pack dependencies locally. No page DOM or external network is available. Load local assets relative to machine.json with await glb(path), await texture(path), text(path), bytes(path) or asset(path) for a blob URL. Use play(path, volume, rate, pan) for sound cues and optional "music":"sound/score.mp3" in machine.json for a soundtrack.
 
-Creator kit and API
+Music starts at entry and can continue through the tunnel. A cue triggered at action time t plays at arrival + t on the score. Pack your own sound files if using audio. Keep playback under the player's mute and pause controls. The host handles UI, credit, sharing, likes, plays, unique marbles and distance. Move the supplied marble in update and leave counters and networking to the host. One world unit contributes approximately one metre of travel.
+
+Creator kit, API and playable test
 https://github.com/spellbound-labs/infinite-marble-kit
 https://spellbound-labs.github.io/infinite-marble-kit/
+https://infinitemarblemachine.com/#build
+https://infinitemarblemachine.com/?demo=undertow#build
+Launch tweet for my reply
+https://x.com/mxvdl/status/2132837114911871372?s=20
 
-Build the actual experience, then play it. If the kit is available run node check.mjs your-id.zip. Run the entire scene in both views, watch on wide and narrow screens, and refine weak or obscured moments. Fix any runtime or shader errors. Tell me what you really tested. Return the final playable ZIP. If your tools only allow text, give me a complete self-contained main.js I can save directly and drop into the kit.
+Run node check.mjs your-id.zip from the extracted kit with Node 22+ if available. Play both views through the last frame. Check wide and narrow screens, low quality, audio timing and the centered handoff in the live workshop. Fix missing files, runtime or shader errors and obscured moments. Tell me what you actually tested and what remains unchecked. Return the final playable ZIP named after the id and a short description I can use in my reply. If you have video capture, include a separate clip of the actual ride outside the ZIP. If your tools only allow text, give me a complete self-contained main.js I can save directly and drop into the kit.

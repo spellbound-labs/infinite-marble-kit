@@ -20,7 +20,7 @@ export async function openPackage(raw,name){
   return {files,manifest,text:decoder.decode(files.get(manifest))}
 }
 
-function resource(files,base,uri){
+export function resource(files,base,uri){
   if(typeof uri!=='string'||!uri||/^[\/\\]|[:\\?#\x00-\x1f]/.test(uri))throw Error('Use local relative paths inside the ZIP.')
   const parts=folder(base).split('/').filter(Boolean)
   for(const part of uri.normalize('NFC').split('/')){
